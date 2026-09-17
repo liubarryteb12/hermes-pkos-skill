@@ -7,7 +7,7 @@
   3. 正文原样保留（只去壳不改写——ingest 铁律）
   4. 补齐 type/status/domain/capture-method/pkos-schema 标准字段
   5. 文件名 = created_slug-hash.md（assemble.py 同款规则）
-  6. 原件移入 _PKOS/INBOX/_processed/（不删，可追溯）
+  6. 原件移入 _PKOS/_archive/ingested-originals/（备份区，只移不删可追溯；禁作输入）
 之后每条 status=triaged，后续 analyzed 推进走 commit.py 状态机。
 """
 import json
@@ -24,10 +24,11 @@ import pkos_paths as _ppm
 V = _ppm.get_vault()
 # 09-06 修正：真收件箱 = vault/obsidian知识库/（剪藏插件投放点，34 件实测）；
 # _PKOS/INBOX 已空、00-收件暂存/00_收件暂存 均不存在（用户重组库后废弃）。
-# 装配产物直接落原目录同级的 _PKOS/INBOX 装配区，原件移 _processed（不删可追溯）。
+# 装配产物直接落原目录同级的 _PKOS/INBOX 装配区，原件移 _PKOS/_archive/ingested-originals/（备份区，只移不删）。
 INBOX = V / "obsidian知识库"
 STAGE = V / "_PKOS" / "entries-staging"
-PROCESSED = V / "_PKOS" / "INBOX" / "_processed"
+# 原件备份区（09-17 由 _PKOS/INBOX/_processed 迁入；语义见该目录 README：备份，不是输入）
+ARCHIVE = V / "_PKOS" / "_archive" / "ingested-originals"
 
 # 完整域 slug → vault 路径映射（覆盖 vault-architecture.md 全部 11 个标准域）
 DOMAIN_MAP = {
@@ -61,6 +62,44 @@ def parse_fm(text):
         if km and km.group(2):
             fm[km.group(1)] = km.group(2).strip()
     return fm, text[m.end():]
+
+
+def has_double_fm(body):
+    """双层 FM 检测（09-17 专项根因）：源文件第一层 FM 之后 body 又起一段 `---`。
+    剪藏插件产出的文件常自带完整 FM；盲写外层 FM 就会把它包进条目 body，
+    造成 body 内嵌第二层 FM 的结构病（09-17 已修 7 件 X 帖子剪藏）。"""
+    return bool(re.match(r"^\s*---\n", body))
+
+
+# source 级防重排除目录（原始仓库克隆/收件点等，非知识条目）
+SOURCE_EXCLUDE_TOP = {"_PKOS", "_trash", "obsidian知识库", ".staging", "skills", "账户密码", "90-归档"}
+
+
+def build_source_index(vault):
+    """source 级防重索引（09-17）：source URL → 已入库件相对路径。
+
+    同一帖子重复投递时 created 日期常不同 → 产物文件名 date 前缀不同 →
+    同名冲突检测漏检，造成同一 URL 双条目（09-17《2026产品经理AI实践手册》案例）。
+    每次运行构建一次（只读），写成功一件后把其 source 补进内存索引，
+    使同批次内 source 相同的新件也能互相拦。
+    """
+    idx = {}
+    for p in vault.rglob("*.md"):
+        try:
+            rel = p.relative_to(vault)
+        except ValueError:
+            continue
+        if rel.parts and rel.parts[0] in SOURCE_EXCLUDE_TOP:
+            continue
+        try:
+            raw = p.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        fm, _ = parse_fm(raw)
+        url = (fm.get("source") or "").strip()
+        if url and url not in idx:
+            idx[url] = str(rel)
+    return idx
 
 
 def guess_domain(text):
@@ -103,10 +142,46 @@ def slugify(t):
     return (re.sub(r"[^a-z0-9]+", "-", t.lower()).strip("-") or "entry")[:40]
 
 
+USAGE = """inbox_digest.py — INBOX 批量消化（分类 → 补 FM → 归域 → 移原件）
+
+用法:
+    python scripts/inbox_digest.py [--dry]
+
+默认真跑（cron「知识库每日整理」第 2 步依赖此行为，勿改默认）；--dry 只报告不写盘。
+--help / -h 打印本说明。
+
+安全约束（2026-09-17 事故后加固）:
+    - 未识别参数 → 打印用法退出，绝不静默忽略（事故：`--help` 被吞致脚本真跑）
+    - 目标文件已存在则跳过，绝不覆盖
+"""
+
+
+def _archive_original(p: Path) -> Path:
+    """原件移入备份区（只移不删）。同名已存在则加序号后缀，绝不静默覆盖。"""
+    ARCHIVE.mkdir(parents=True, exist_ok=True)
+    target = ARCHIVE / p.name
+    n = 2
+    while target.exists():
+        target = ARCHIVE / f"{p.stem}-{n}{p.suffix}"
+        n += 1
+    shutil.move(str(p), str(target))
+    return target
+
+
 def main():
-    dry = "--dry" in sys.argv
-    PROCESSED.mkdir(exist_ok=True)
+    argv = sys.argv[1:]
+    if any(a in ("--help", "-h") for a in argv):
+        print(USAGE)
+        return 0
+    unknown = [a for a in argv if a != "--dry"]
+    if unknown:
+        print(f"未知参数: {unknown}\n\n{USAGE}")
+        return 2
+    dry = "--dry" in argv
+    ARCHIVE.mkdir(parents=True, exist_ok=True)
     # STAGE 已废弃（历史残留，不再使用）——改为直接写域目录
+    # source 级防重索引：同 URL 已入库 → 拦（同名冲突检测对 date 前缀不同的重复投递会漏检）
+    src_idx = build_source_index(V)
     files = sorted(f for f in os.listdir(INBOX) if f.endswith(".md"))
     report = {"ok": 0, "skip": 0, "names": [], "needs_review": [], "low_confidence": []}
     for f in files:
@@ -116,10 +191,22 @@ def main():
         if not fm:
             report["skip"] += 1
             continue
+        # 双层 FM 硬门（09-17 专项根因）：源文件 body 内又起一段 FM 时，
+        # 若照写会把第二层 FM 带进条目 body，复刻 7 件结构病。跳过并留痕，交人工/专项修。
+        if has_double_fm(body):
+            report["skip"] += 1
+            report.setdefault("double_fm", []).append(f)
+            continue
+        # source 级防重（09-17）：同 URL 已入库 → 跳过留痕（同名冲突检测拦不住 date 前缀不同的重复投递）
+        source = fm.get("source", "")
+        if source and source in src_idx:
+            report["skip"] += 1
+            report.setdefault("source_dups", []).append(
+                {"file": f, "existing": src_idx[source]})
+            continue
         title = make_title(fm, body, f)
         created = fm.get("created") or fm.get("published") or "2026-09-05"
         created = created[:10]
-        source = fm.get("source", "")
         domain, clf_result = guess_domain(raw)
         confidence = clf_result.get("confidence", 0.0)
         needs_review = clf_result.get("needs_human_review", False)
@@ -155,11 +242,19 @@ def main():
             # 修复原子性：先写域目录（通过临时文件+rename），成功后再移源文件
             dest = DOMAIN_MAP.get(domain, DOMAIN_MAP["ai-usage"])
             dest.mkdir(parents=True, exist_ok=True)
+            if (dest / new_name).exists():
+                # 目标已存在 → 跳过，绝不覆盖（2026-09-17 事故加固）
+                report["skip"] += 1
+                report.setdefault("conflicts", []).append(
+                    {"file": f, "target": str((dest / new_name).relative_to(V))})
+                continue
             tmp = dest / (new_name + ".tmp")
             tmp.write_text(entry, encoding="utf-8")
             tmp.rename(dest / new_name)
             # 产物写入成功后才移源文件，避免中间状态悬空
-            shutil.move(str(p), str(PROCESSED / f))
+            _archive_original(p)
+            if source:
+                src_idx[source] = str((dest / new_name).relative_to(V))
         report["ok"] += 1
         report["names"].append({
             "from": f, "to": new_name, "domain": domain,

@@ -48,12 +48,15 @@ def _age_hours(p: Path) -> float:
 
 
 def check_inbox() -> dict:
-    # 09-05: 排除 _processed（已消化归档），否则消化完反而报警
-    # 09-06: 双收件箱聚合（_PKOS/INBOX + obsidian知识库 剪藏点），排除 _processed 与隐藏文件
+    # 09-05: 排除已消化归档，否则消化完反而报警
+    # 09-06: 双收件箱聚合（_PKOS/INBOX + obsidian知识库 剪藏点），排除归档与隐藏文件
+    # 09-17: 归档区已迁出收件箱（_PKOS/_archive/ingested-originals/），旧名一并排除防残留
+    ARCHIVE_PARTS = {"_processed", "ingested-originals", "_archive"}
     files = []
     for d in INBOX_DIRS:
         if d.exists():
-            files += [p for p in d.rglob("*") if p.is_file() and "_processed" not in p.parts
+            files += [p for p in d.rglob("*") if p.is_file()
+                      and not (ARCHIVE_PARTS & set(p.parts))
                       and not any(part.startswith(".") for part in p.parts)]
     return {
         "inbox_count": len(files),

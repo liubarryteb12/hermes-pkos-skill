@@ -1,7 +1,7 @@
 ---
 name: hermes-pkos-skill
 description: "PKOS 知识流水线操作与 v4 升级：分拣/入库/lint/PPT/漫画/小说出口."
-version: "5.5.5"
+version: "5.7.2"
 author: Hermes Agent
 license: MIT
 platforms: [windows]
@@ -178,10 +178,11 @@ python tests/run_tests.py && python tests/contract_refs.py && python tests/route
 4. **不自动回写主库**（`D:\00.AIagent\pkos\...`）：全部批次过验收后由用户裁决同步方向。
 
 ## Pitfalls
+- **PKOS 脚本用裸 `sys.argv` 解析参数，`--help` 会触发真实写入**（2026-09-17 事故，最高危）：未识别参数被静默忽略后脚本按**默认模式执行**。事故经过：`python 03-pkos-ingest/scripts/fix_stuck_items.py --help` 把 `_PKOS/INBOX/_processed/` 里 50 件**已入库件**的原件重复入库 48 件、`target.write_text()` 静默覆盖 2 个既有条目、`p.unlink()` 删除全部原件（违反 cron 铁律「vault 内任何删除动作均禁止」）。**跑任何 PKOS 脚本前先读源码确认参数解析，不要用 `--help` 试探。** 已加固：`fix_stuck_items.py`（默认 dry-run，`--apply` 才写盘；`--help`/未知参数拦截；入库前全库 source 去重；目标存在则跳过不覆盖；原件移 `_PKOS/_rollback/fix-stuck-<ts>/` 不删除）与 `inbox_digest.py`（`--help`/未知参数拦截；目标存在不覆盖——**默认行为保持不变，cron 第 2 步依赖**）。事故现场与回滚台账：`hermesagent/cn_debug/2026-09-17_failed_pkos-fixstuck-incident/`。
 - **改 live 包后必须 `python scripts/sync_to_main.py --apply` 同步主库**（09-09 起 --check 是 upgrade_check 硬门禁；v1 固定清单漏同步导致 09-06~09 三天空转漂移）。
 - **push 到 GitHub 必须同步更新 README**（用户 09-10 裁定）：徽章数字（units/tests）、花名册、新特性段——README 是门面，落后即过时。
 - **入库后必须更新对应域的 INDEX.md**（v2 新增，09-11 固化）：每批 intake→ingest 完成后，向该域根目录的 INDEX.md 追加条目链接，并更新作者聚合、跨域关联块。这是硬约束不是可选步骤，遗漏 = 入库不完整。
-- **_PKOS/INBOX/_processed/ 堆积件诊断**（09-11 修复）：如发现 _processed 有 >10 件且无对应域目录条目，说明历史 atomicity bug 残留。用补 FM 脚本批量修复入库（type=clipping, status=triaged, capture-method=clipper, pkos-schema:1），8 件以上无 FM 的需人工裁决。参考 03-pkos-ingest/references/fix-stuck-items.md。
+- **收件箱堆积件诊断**（09-11 修复，09-17 改口径）：如发现收件箱（`_PKOS/INBOX/` + `obsidian知识库/`）有 >10 件且无对应域目录条目，说明历史 atomicity bug 残留。用补 FM 脚本批量修复入库（type=clipping, status=triaged, capture-method=clipper, pkos-schema:1），8 件以上无 FM 的需人工裁决。参考 03-pkos-ingest/references/fix-stuck-items.md。**原件备份区 `_PKOS/_archive/ingested-originals/` 不参与此诊断**——那里每一件都已在库内有条目。
 - **原子写入铁律**（09-11 固化）：任何 ingest 脚本必须遵循「先写目标域目录 → 校验通过 → 成功才移源文件」顺序。**禁止先移源文件再写 staging**。违反此规则的 commit 视为破坏性变更，需用户确认。
 
 - **vault 只读纪律（D-6）**：除 `04-pkos-knowledge-service-commit` 的 `commit.py` 外，任何单元/脚本不得写 `D:\obsidian知识库`。lint 默认 report-only，`--apply` 前必须向用户确认。

@@ -186,11 +186,18 @@ check("classifier 域分类回归（12 用例）", _rc.returncode == 0,
 _dig = ROOT / "03-pkos-ingest" / "tests" / "test_inbox_digest.py"
 _rd = _sp.run([sys.executable, str(_dig)],
               capture_output=True, text=True, timeout=120, encoding="utf-8", errors="replace")
-check("inbox_digest 端到端回归（5 用例）", _rd.returncode == 0,
+check("inbox_digest 端到端回归（10 用例）", _rd.returncode == 0,
       (_rd.stdout + _rd.stderr).strip().splitlines()[-1] if (_rd.stdout + _rd.stderr).strip() else "FAIL")
 
+# lint 新规则回归（09-17 收口：title-recover / domain-normalize）
+_lr = ROOT / "17-pkos-audit-lint" / "tests" / "test_lint_rules.py"
+_rlr = _sp.run([sys.executable, str(_lr)],
+               capture_output=True, text=True, timeout=180, encoding="utf-8", errors="replace")
+check("lint 新规则回归 title-recover/domain-normalize（26 用例）", _rlr.returncode == 0,
+      (_rlr.stdout + _rlr.stderr).strip().splitlines()[-1] if (_rlr.stdout + _rlr.stderr).strip() else "FAIL")
+
 print()
-print(f"共 {len(URL_CASES) + 18} 项检查，失败 {len(failures)} 项")
+print(f"共 {len(URL_CASES) + 19} 项检查，失败 {len(failures)} 项")
 if failures:
     print("失败清单: " + ", ".join(failures))
 sys.exit(1 if failures else 0)

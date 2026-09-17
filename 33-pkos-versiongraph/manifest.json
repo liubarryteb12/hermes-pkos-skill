@@ -1,0 +1,9 @@
+{
+  "capability_id": "pkos.versiongraph.maintain",
+  "name": "33-pkos-versiongraph",
+  "version": "1.0.0",
+  "stage": "governance",
+  "compatible_pkos_schema": ">=2.0.0",
+  "description": "版本×代码图维护编排：小版本推进时重建 code-review-graph 代码图与架构 wiki，供 agent 图导航省 token",
+  "created": "2026-09-17"
+}

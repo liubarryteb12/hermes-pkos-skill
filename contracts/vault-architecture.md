@@ -24,9 +24,9 @@
 
 规则：
 1. 编号只留给「域目录」；域 MOC 文件移入域内，库级 MOC 留根。
-2. `_` 前缀 = 归档/系统/暂存语义，与编号域分开；顶层不再允许出现 `_作者` 类活动内容目录（归 90-归档/作者）。
+2. `_` 前缀 = 归档/系统/暂存语义，与编号域分开；顶层不再允许出现 `_作者` 类活动内容目录（归 90-归档/作者）。原件备份区 = `_PKOS/_archive/ingested-originals/`（**任何 ingest 脚本禁作输入**：每件都已在库内有条目，扫它 = 全量重复）。
 3. **禁止出现嵌套库**：vault 内不得存在名为库根名（`obsidian知识库`）的子目录——剪藏工具输出路径若指向 `D:\obsidian知识库\obsidian知识库\obsidian知识库` 即配置错误，X 帖一律收 `02-AI与Codex/使用相关/_X帖子收藏/`。
-3'. **`obsidian知识库/`（库根同名子目录）= 剪藏输入点（第二 INBOX），2026-09-05 用户裁定收编**：剪藏工具（浏览器插件等）配置的输出路径 `...\obsidian知识库\obsidian知识库\obsidian知识库\` 持续写入，与其反复手动归位，不如登记为正式输入通道。它与 `_PKOS/INBOX/` 同级：intake 扫描范围 = `_PKOS/INBOX/` + `obsidian知识库/` + 该通道；文件按规则 5 路由归位后，原件移入 `obsidian知识库/_processed/`（与 INBOX 惯例一致）。**工具侧不改配置也成立**——本目录的存在是预期，不是残留。
+3'. **`obsidian知识库/`（库根同名子目录）= 剪藏输入点（第二 INBOX），2026-09-05 用户裁定收编**：剪藏工具（浏览器插件等）配置的输出路径 `...\obsidian知识库\obsidian知识库\obsidian知识库\` 持续写入，与其反复手动归位，不如登记为正式输入通道。它与 `_PKOS/INBOX/` 同级：intake 扫描范围 = `_PKOS/INBOX/` + `obsidian知识库/` + 该通道；文件按规则 5 路由归位后，原件移入统一原件备份区 `_PKOS/_archive/ingested-originals/`（09-17 起；旧 `_processed/` 名已废）。**工具侧不改配置也成立**——本目录的存在是预期，不是残留。
 4. X 帖文件名消歧惯例：`Post by @<user> on X (<tweetid>).md`（推文 ID 后缀，遇撞名必加）。
 5. 新内容路由：网页/X 剪藏 → `02-AI与Codex/使用相关/<子域>/`；技能/MCP 文档 → `04-工作流与Skills/`；生信 → `07-生信分析/`；其余按域对号入座；不确定 → 90-归档。
 
@@ -53,6 +53,10 @@
 - 值必须 slug：`^[a-z0-9][a-z0-9-]*$`，**严禁空格/中文**（`domain: Vibe Hub` 会被解析器截断成 `Vibe` 造成数据损坏）。
 - 中文域 slug 映射表（权威）：知识库导航→`kb-nav`、AI使用相关→`ai-usage`、书籍笔记→`book-notes`、R临床预测模型→`rcpm`、单细胞基因调控网络→`scrn`、Vibe(Hub)→`vibe-hub`、_作者→`authors`、_悬空wiki索引→`dangling-wiki`、书籍PDF→`book-pdfs`、图片存放→`images`、理财投资→`invest`、考公笔记→`gongkao-notes`、考公刷题→`gongkao`、03-个人办事→`personal`、05-素材与图表→`assets`、Excalidraw→`excalidraw`、obsidian知识库(嵌套残留)→`legacy-vault`、10-人文社科→`humanities`、11-职业认知→`career-growth`。
 - 新增域 slug：优先用英文短词，登记回本表。
+- **登记补充（2026-09-17 全库收口，577 件实测）**：`academic-writing`（04-工作流与Skills/学术写作-SCI论文指南 + SCI写作-生信与计算生物学）、`agentskill`（02-AI与Codex/agentskill）、`agentmcp`（02-AI与Codex/agentmcp）、`archive`（90-归档）、`skills`（04-工作流与Skills）、`sensitive-topics`（99-敏感话题）、`personal-misc`（99-个人杂谈）。这些是"slug ↔ 目录一一对应"的合法域，**不是遗留垃圾**——只是此前漏登记。
+- **legacy 别名 → 权威 slug 迁移表（唯一真相，lint 规则 `domain-normalize` 据此执行）**：`ai-coding`→`ai-usage`、`ai-art`→`ai-usage`、`selfhost-net`→`ai-usage`、`make-money`→`ai-usage`、`hermes-agent`→`ai-usage`、`obsidian-pkm`→`ai-usage`、`ai-office`→`ai-usage`、`ai-dev-tools`→`ai-usage`、`ai-codex`→`ai-usage`（落在 `90-归档` 的件改 `archive`）、`ai-knowledge`→`skills`、`books`→`book-pdfs`、`knowledge-management`/`learning-method`/`productivity`→`book-notes`、`03-个人办事`（非法中文 slug，硬违规）→`personal`、`misc`→`personal-misc`。
+- **判据**（新增域时的分流口径）：slug 与目录一一对应 → 登记进本表；slug 是另一权威 slug 的同义别名（共用同一目录树）→ 迁移，不登记。
+- **子域**：迁入 `ai-usage` 的件按所在一级子目录补 `classification-sub-domain`（取值集合 = `02-AI与Codex/使用相关` 的一级子目录名，与 `classifier.py` 的 `sub_domains` 键对齐：01-Codex工具 / 02-AI视频与数字人 / 03-AI副业与变现 / 04-Obsidian与AI / 05-AI基础知识 / 06-技术工具 / 生图prompt / _X帖子收藏）。
 
 ## 4. FM 必填/推荐字段
 
@@ -127,3 +131,6 @@ def rebuild_fm(text):
 - 目录移动清单：`workspace/research/vault-digest/dir_moves.json`
 - 双 FM 清单：`workspace/research/vault-digest/double_fm_list.json`
 - **动 FM 前必存 sidecar**（上次教训：重建索引读文件 status，动后比对恢复）；index 是只读投影，永远以文件为准。
+- **2026-09-17 slug 收口**：577 件未登记/非法 slug 按上表分流（378 件迁移 + 199 件登记）；执行通道 = `17-pkos-audit-lint` 的 `domain-normalize` 规则，写前备份落 `_PKOS/_rollback/lint-<ts>/`，报告落 `_PKOS/reports/lint/`。**任何批量改 FM 走 lint 规则，不走一次性脚本**（可回归、可回滚、可复用）。
+- **2026-09-17 标题收口**：218 件标题占位/残缺，`title-recover` 规则机械恢复 208 件（X 帖取正文档时加 `@作者｜` 前缀），10 件入 needs-manual（2 件空壳 / 7 件双层 FM / 1 件书章节碎片）。
+- **双 FM 残留**：09-05 修复后仍有 7 件（`_X帖子收藏` 与 `01-Codex工具` 的 X 帖，body 又起一段 FM），需按 §6 状态机算法单独修，不在 title-recover 职责内。

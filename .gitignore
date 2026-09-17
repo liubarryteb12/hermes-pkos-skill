@@ -18,5 +18,5 @@ _ops/
 # 演化快照以 _PKOS/_snapshots/ 目录形式留在两棵工作树中，不进版本库）
 _PKOS/
 
-# 产出区不进仓库(09-17 skillopt 会话止血:00137d7 误卷 163MB 生成图)
+# 产出产品永不进仓库（09-17 用户裁定强化：skill 套件=纯技能，产出只落用户 workspace）
 workspace/

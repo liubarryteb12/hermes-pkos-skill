@@ -53,6 +53,8 @@ DOMAIN_RULES = {
             "06-技术工具": ["API", "SDK", "MCP", "工具链", "开发环境"],
             "生图prompt": ["提示词", "prompt", "生图", "绘画", "Midjourney", "SD"],
             "_X帖子收藏": ["Post by", "on X", "tweet", "X帖子"],
+            "04-Obsidian与AI": ["Obsidian", "双链", "笔记法", "PKM", "第二大脑"],
+            "05-AI基础知识": ["机器学习", "深度学习", "神经网络", "Transformer", "原理"],
         }
     },
     "career-growth": {

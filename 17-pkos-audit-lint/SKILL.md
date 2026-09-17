@@ -142,10 +142,74 @@ supersedes: ["20-pkos-audit"]            # v0 audit 仍可用
 | fm-default-status | auto-fix | 默认 status=triaged | 新条目无 status |
 | status-machine-order | auto-fix | 状态机错位回退（仅在 force=true）| status 不在合法六值中 |
 | tag-coverage | auto-fix | 强制至少 1 个 tag | entries 无 tag |
+| title-recover | auto-fix | 标题占位/残缺 → 机械恢复（X 帖取正文档时加 `@作者｜` 前缀） | title 为空 / `Post by @xxx` 占位 / 短碎片（`报错`、`参考图：`） |
+| domain-normalize | auto-fix | legacy/非法 domain slug → 权威 slug（+ 迁入 ai-usage 时补 `classification-sub-domain`） | domain 在 `contracts/vault-architecture.md §3` 迁移表内 |
 | dangling-backlinks | report-only | 列出悬空双链 | wikilink 指向不存在的文件名 |
 | orphan-promotion | report-only | 建议补双链候选 | 零入链条目 |
 | cross-domain-recommend | report-only | 跨域关联推荐 | 同 tag 但不同 domain |
 | status-retrograde-blocked | auto-fix | 拒绝 status 倒退 | 除非 force=true |
+
+# title-recover / domain-normalize（2026-09-17 全库收口新增）
+
+两条规则专治「标题占位/残缺」与「legacy domain slug」，服务同一个目标：让库内 FM 与
+`contracts/vault-architecture.md §3` 权威表对齐。**它们与旧 4 类 auto-fix 有两点本质区别**：
+
+1. **逐行外科式改写，不走 `render_fm`**：只替换目标 key 的行，其余字节逐字不动。
+   旧通道 `render_fm` 会把块式 YAML 列表（`tags:` + `- a`）压成行内 repr、丢引号——
+   批量改 domain/title 时这是静默破坏（09-13 实损 1483 处同源）。
+2. **写前备份**：原件落 `_PKOS/_rollback/lint-<ts>/<relpath>`（只增不覆盖）。
+   旧 4 类不备份（audit 范式容忍），这两条动的是 586 件 FM，必须有回滚点。
+
+**同一文件多规则合并成一次写**：两条规则都基于同一份原文改写，各写各的会让后写者
+用陈旧文本回滚前者的改动（自测已抓到 title 被 domain 覆盖）。因此 `lint()` 先收集本文件
+所有 `set`，合并成一次 `patch_fm_keys` 写入。
+
+**title-recover 回退链**（候选须过 `_usable_title`：≥6 字、非占位、非 YAML 键值行、不含链接、与原值不同）：
+
+| 原 title 形态 | 回退顺序 |
+|---|---|
+| `Post by @xxx` 占位 | `description` 首句 → 正文 H1 → 正文首行（后两档加 `@作者｜` 前缀） |
+| 空 / 短碎片 | 文件名（剥 `_hash`/编号前缀，须含中日韩字符且非管线生成名）→ `description` 首句 → 正文 H1 → 正文首行 |
+
+**只报不修（needs-manual）**：四级回退全不可用、双层 front matter（body 又起一段 FM，属 §6 结构病）、空壳件。
+
+**domain-normalize 取值**：迁移表在 `lint.py` 的 `DOMAIN_MIGRATE`，真相源是
+`contracts/vault-architecture.md §3`——**改表必须同步改代码**，反之亦然。
+
+**执行纪律（D-6 只读红线）**：`--mode auto-fix` 前必须先跑 `report-only` 出件数与样例给用户确认；
+确认后带 `--rules title-recover,domain-normalize --max-fix <够用值>` 显式指定规则执行
+（**不要跑全规则**：默认 `--rules` 含 `fm-missing-fields`，会对无 FM 的件补字段，副作用面变大）。
+
+```bash
+# 1) 报告（零写入）
+python 17-pkos-audit-lint/scripts/lint.py --vault "<库根>" --mode report-only \
+  --rules title-recover,domain-normalize --out _PKOS/reports/lint
+# 2) 用户确认后执行
+python 17-pkos-audit-lint/scripts/lint.py --vault "<库根>" --mode auto-fix \
+  --rules title-recover,domain-normalize --max-fix 2000 --out _PKOS/reports/lint
+```
+
+回归桩：`17-pkos-audit-lint/tests/test_lint_rules.py`（26 用例：检出/零误伤/块式 tags 保留/
+非目标行逐字节不变/备份=原件/双层 FM 只报不修/幂等/尾冒号标题幂等/未知规则 fail-loud）。
+
+## 首跑落地记录（2026-09-17：586 处 / 541 件 / 10 件 needs-manual）
+
+**幂等坑（必读）**：标题回退链「截断到 40 字」必须发生在去尾标点**之后**，且截断后要**再洗一次尾标点**。
+首跑后复跑仍 applied=1，根因是 40 字截断点正好落在全角冒号 `：` 上，产出以 `：` 结尾的标题，而规则入口的
+`ok` 判据又把「尾冒号」判为不合格 → 无限重触发。修法双保险：`_first_sentence` 截断后再 `strip` 尾标点 +
+`_usable_title` 显式拒绝尾冒号候选。**截断与清洗的先后顺序本身就是幂等性的一部分**（回归用例第 26 条专测该形态）。
+
+**改完必须跑七步验证桩**（非目标行逐字节不变 / 正文 md5 不变 / 被改 key ⊆ 白名单 / validate_entry 逐件对比
+备份的 error·warning 计数 / 幂等复跑 applied=0 / 索引重建看 legacy slug 清零 / audit --prev 不恶化）。
+桩是任务级产物，不在套件内，落调试目录 `cn_debug/<日期>_lint-title-domain-apply/verify_apply.py`。
+
+**两条判定口径**：
+1. 「改动处数」≠「件数」——45 件既改 title 又改 domain（586 处对 541 件），两个数必须分开报。
+2. `validate_entry` 的 `rc=1` **不等于**本次改动引入 error（存量 error 会一直让 rc=1）。必须拿**备份件跑同一套校验做差**，
+   要求 (error, warning) 计数不得增加，而不是只看 rc。
+
+**豁免区会静默跳过**：`_PKOS/exempt-zones.json` 登记的目录（如 `04-工作流与Skills`）lint 根本不扫，
+里面的 legacy slug 不会出现在报告里——收口前先读该文件，别把「没报」当成「没有」。
 
 # 与 v0 audit 的关系
 

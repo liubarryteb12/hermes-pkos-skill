@@ -8,6 +8,8 @@
   4. 活代码旧路径守卫（D:\\00.AIagent / deepseekharness；账本与产物/演示区白名单外，基线 0）
   5. 主库漂移提示（仅提示，不判失败）
   6. Handoff 门禁（开工必读，机械强制）—— 09-08 用户裁定
+  7. 双包同步硬门禁（live→main 0 漂移）
+  8. 产出产品零容忍（主库/live/DSH 三包 workspace 检查）—— 09-17 用户裁定
 
 退出码：0 = 必需项全过；1 = 有必需项失败。
 用法：python scripts/upgrade_check.py [--quick]   # --quick 跳过套件三测试
@@ -143,6 +145,52 @@ def main() -> int:
                          capture_output=True, text=True, timeout=120, cwd=str(SKILL_ROOT))
     _o = (_rs.stdout or "").strip().splitlines()
     head(_rs.returncode == 0, "双包全量同步（live→main 0 漂移）", _o[0] if _o else "FAIL")
+
+    # 8) 产出产品零容忍（09-17 用户裁定：skill 套件=纯技能，仓库/套件目录永不包含产出产品；
+    #    产出只落用户规定 workspace。源于 00137d7→64e2421 事故：163MB 生成图曾被 add -A 卷入公开仓库）
+    DSH_REPO = Path(r"D:\00.AIagent\deepseekharness\.agents\skills\dsh-pkos-skill")
+    PRODUCT_DIR = "workspace"
+
+    def _dir_nonempty(p: Path) -> bool:
+        return p.is_dir() and any(p.iterdir())
+
+    def _git_tracked(repo: Path) -> int:
+        try:
+            r = subprocess.run(["git", "-C", str(repo), "ls-files", PRODUCT_DIR + "/"],
+                               capture_output=True, text=True, timeout=30)
+            return len([l for l in (r.stdout or "").splitlines() if l.strip()])
+        except Exception:  # noqa: BLE001
+            print("  [HINT] git ls-files 不可读（该包跳过 git 维度）")
+            return 0
+
+    def _guard_line(repo: Path) -> bool:
+        gi = repo / ".gitignore"
+        if not gi.is_file():
+            return False
+        return any(l.strip() in {PRODUCT_DIR, PRODUCT_DIR + "/"}
+                   for l in gi.read_text(encoding="utf-8-sig", errors="ignore").splitlines())
+
+    poll: list[str] = []
+    n_main = _git_tracked(MAIN_REPO)
+    if n_main:
+        poll.append(f"主库 git 跟踪 {n_main} 件")
+    if _dir_nonempty(MAIN_REPO / PRODUCT_DIR):
+        poll.append("主库磁盘 workspace/ 有文件")
+    if not _guard_line(MAIN_REPO):
+        poll.append("主库 .gitignore 缺 workspace/ 防线")
+    if _dir_nonempty(SKILL_ROOT / PRODUCT_DIR):
+        poll.append("live 目录 workspace/ 有文件")
+    if DSH_REPO.exists():
+        n_dsh = _git_tracked(DSH_REPO)
+        if n_dsh:
+            poll.append(f"DSH git 跟踪 {n_dsh} 件")
+        if _dir_nonempty(DSH_REPO / PRODUCT_DIR):
+            poll.append("DSH 磁盘 workspace/ 有文件")
+        if not _guard_line(DSH_REPO):
+            poll.append("DSH .gitignore 缺 workspace/ 防线")
+    head(not poll, "产出产品零容忍（主库/live/DSH）",
+         ("; ".join(poll) + " → 产出迁用户规定 workspace，git 侧 rm --cached 清理") if poll
+         else "git 0 跟踪 · 防线已设 · 目录 0 残留")
 
     print(f"\n=== 结果: {'ALL PASS' if not fails else 'FAIL: ' + '; '.join(fails)} ===")
     return 1 if fails else 0

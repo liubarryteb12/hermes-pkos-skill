@@ -1,9 +1,47 @@
 {
   "schema": "pkos-pipeline:2",
-  "version": 2,
-  "pkos_semver": "5.5.5",
-  "updated_at": "2026-09-14",
+  "version": "5.7.2",
+  "pkos_semver": "5.7.2",
+  "updated_at": "2026-09-17",
   "changelog": [
+    {
+      "version": "5.7.2",
+      "date": "2026-09-17",
+      "changes": [
+        "03-pkos-ingest: inbox_digest.py 加 source 级防重门——同 URL 已入库即跳过留痕（同名冲突检测拦不住 date 前缀不同的重复投递，09-17《2026产品经理AI实践手册》被剪藏两次为实证）；test_inbox_digest.py 增至 10 用例（+main-source-dup-gate 端到端）",
+        "库内处置：18 件新剪藏消化（17 入库 + 1 重复投递归档留痕）；《2026产品经理AI实践手册》重复裸件移 dup-20260917；90-归档/grn调研staging（GitHub 克隆仓库 42 件）登 R2 豁免区（exempt-zones.json），全库 validate/audit 不再对克隆模板误报"
+      ]
+    },
+    {
+      "version": "5.7.1",
+      "date": "2026-09-17",
+      "changes": [
+        "03-pkos-ingest: inbox_digest.py 加双层 FM 硬门——源文件 body 内又起一段 FM 时跳过并留痕 report.double_fm，防剪藏再制造结构病（09-17 专项 7 件根因）",
+        "专项修复：7 件 X 帖子剪藏双层 FM 结构病（删外层/提升内层/补 type+domain+capture-method，正文逐字节保留，备份 _PKOS/_rollback/double-fm-20260917T211019/）"
+      ]
+    },
+    {
+      "version": "5.7.0",
+      "date": "2026-09-17",
+      "type": "feature",
+      "summary": "17-pkos-audit-lint 新增两条 auto-fix 规则（用户 09-17 拍板：走 lint 新规则机械批 + 21 种未登记 slug 一次收口）：① `title-recover` 标题占位/残缺机械恢复——X 帖占位（`Post by @xxx`）走 description 首句→正文 H1→正文首行（取正文档时加 `@作者｜` 前缀，用户裁定），空/碎片标题走文件名→description→H1→首行；候选过 `_usable_title` 硬门（≥6 字/非占位/非 YAML 键值行/不含链接/异于原值），四级回退全不可用或双层 front matter 时只报不修（needs-manual）。② `domain-normalize` legacy/非法 domain slug → 权威 slug（迁移表 `DOMAIN_MIGRATE` 与 contracts/vault-architecture.md §3 对齐），迁入 ai-usage 时按一级子目录补 `classification-sub-domain`。工程保障（与前 4 类 auto-fix 的本质区别）：逐行外科式改写 `patch_fm_keys`（不走 render_fm——它会压块式 tags 成行内 repr、丢引号，09-13 实损 1483 处同源）；写前备份原件到 `_PKOS/_rollback/lint-<ts>/`；同文件多规则合并成一次写（自测抓到「后写者用陈旧文本回滚前者」的 title 被 domain 覆盖）；顺手修 `rule_fm_missing` 的 domain 推导（原式取到盘符根，会把中文目录名写成 domain）。回归桩 `17-pkos-audit-lint/tests/test_lint_rules.py` 25 用例（检出/零误伤/块式 tags 保留/非目标行逐字节不变/备份=原件/双层 FM 只报不修/幂等/未知规则 fail-loud），已接入 tests/run_tests.py。库侧实测：title 218 件（可修 208 / 需人工 10），domain 378 件待迁移（登记类 199 件只改文档不改 FM）。连带 classifier.py 补 `04-Obsidian与AI` / `05-AI基础知识` 两个 ai-usage 子域键。"
+    },
+    {
+      "version": "5.6.1",
+      "date": "2026-09-17",
+      "type": "fix",
+      "summary": "原件备份区改名与迁址（用户 09-17 裁定采纳方案①）：`_PKOS/INBOX/_processed/` 与 `obsidian知识库/_processed/` → 统一备份区 `_PKOS/_archive/ingested-originals/`。理由：旧名对任何「扫描→入库」脚本都长得像输入目录，是 09-17 事故（48 件重复入库 + 2 件静默覆盖 + 50 件原件被删）的静态隐患。代码面：inbox_digest.PROCESSED→ARCHIVE 并加同名防覆盖序号后缀；fix_stuck_items 扫描源由备份区改为收件箱（_PKOS/INBOX + obsidian知识库），新增 is_archived() 硬拒备份区路径（ARCHIVED_PATH_REFUSED）；tick.py 归档排除集更新。文档面：03-pkos-ingest §⑤⑥、根 SKILL.md、contracts/vault-architecture.md、references/fix-stuck-items.md 重写、兄弟技能 image-prompt-engineering / content-pipeline-integrity 各 1 处。测试面：新增 2 项回归（archive-semantics / archive-not-scanned），套件 24 项全绿。vault 侧：两个空 `_processed` 目录已迁为 `_retired-*`（零数据损失，只移不删）。"
+    },
+    {
+      "version": "5.6.0",
+      "date": "2026-09-17",
+      "type": "feature",
+      "summary": "新增 33-pkos-versiongraph（pkos.versiongraph.maintain，stage=governance，required_capability=none）：版本×代码图维护编排单元。背景=用户 09-17 裁定「每推进一个小版本就要用 codegraph 重构一次，专设套件内单元做版本/系列/codegraph 维护」。能力：check（只读诊断版本段 a.n.b + 源码/图/wiki 三方差）/ apply（重建图 + 架构 wiki + 写谱系）/ history（谱系）。触发门：a 段变→强制全量、n 段变→强制重建、b 段变→仅过期时重建。谱系落 _ops/versiongraph/ledger.jsonl（操作文件不发布）。准入扫描 0 真重叠：与 doctor.py 第6节（只 build 图、从不生成 wiki、体检时机）互补、与 23-skillopt（改文本）互补、与 version_sync.py（版本投影）上下位复用。本版同时把套件版本 5.5.5→5.6.0（新增单元属功能级变更，n 段推进）并首次实战跑通图/wiki 重建。",
+      "breaking_changes": false,
+      "affected_units": [
+        "pkos.versiongraph.maintain"
+      ]
+    },
     {
       "version": "5.5.5",
       "date": "2026-09-14",
@@ -2631,6 +2669,31 @@
       ],
       "semantic_goal": "套图生产分支（09-13 用户裁定准入）：消费 31-pkos-imageprompt 六段题词 + 知识库同步来的分类素材，按套图剧本框架（growth-line/city-walk/one-day/free-form）组装成 8-22 张、有叙事衔接关系的成套图集。管理「风格 skill 集」（进化型资产）：日常喂单条种子提升该风格 DNA（乙）/ 阶段攒批跑 skillopt 批量训练优化（甲），两者都要。产出套图剧本+逐张题词+出图清单；生图由用户手动触发 27-pkos-gptimage2use，本单元绝不自动调出图 API。与公众号/漫画/PPT/HTML 产线平行，不交叉不混入。",
       "id": "pkos.suitegen.assemble"
+    },
+    {
+      "capability_id": "pkos.versiongraph.maintain",
+      "name": "33-pkos-versiongraph",
+      "version": "1.0.0",
+      "stage": "governance",
+      "entry": "scripts/versiongraph.py（check / apply / history）",
+      "summary": "版本×代码图维护编排：读 registry.pkos_semver 判定 a.n.b 版本段变化，按触发门重建 code-review-graph 代码图与架构 wiki，写版本谱系账本（_ops/versiongraph/ledger.jsonl），供 agent 用图导航代替全文读、省 token。",
+      "schema_compat": ">=2.0.0",
+      "required_capability": "none",
+      "created": "2026-09-17",
+      "origin": "2026-09-17 用户裁定：套件每推进一个小版本就用 codegraph 重构一次，专设套件内单元做版本/系列/codegraph 维护",
+      "role": "版本×代码图维护编排（治理面）",
+      "status": "registered",
+      "consumes": "registry.pkos_semver + 源码 mtime + 图/wiki mtime + 版本谱系账本",
+      "produces": "更新后的 .code-review-graph/graph.db + 重生成的 .code-review-graph/wiki/ + _ops/versiongraph/ledger.jsonl 谱系记录",
+      "NOT_actions": [
+        "write_vault",
+        "modify_skill_text",
+        "bump_version",
+        "delete_graph"
+      ],
+      "depends_on_capabilities": [],
+      "semantic_goal": "套件版本推进时的代码智能产物重建（09-17 用户裁定准入）：读 registry.pkos_semver 解析 a.n.b 三段（a=大版本架构级 / n=小版本功能级 / b=分支更新号修补级），按触发门（a 变强制全量、n 变强制重建、b 变仅过期时重建）重建 code-review-graph 代码图与架构 wiki，并写版本谱系账本。让 agent 后续用图导航（architecture/communities/flows/query）代替全文读源码，节约 token。不改 SKILL.md 文本（归 23-pkos-skillopt）、不做 vault 内容体检（归 20-pkos-audit）、不推进版本号本身（调用 scripts/version_sync.py）。",
+      "id": "pkos.versiongraph.maintain"
     }
   ],
   "infra_non_units": [

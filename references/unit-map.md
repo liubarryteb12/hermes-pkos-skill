@@ -44,6 +44,7 @@
 | 13-pkos-wenzhang-skill | `pkos.exit.wenzhang.compose` | exit | `scripts/`（voice 档案 _PKOS/assets/my-voice.md） | 公众号文章成稿出口（文案+HTML 四件产物） |
 | 23-pkos-skillopt | `pkos.skillopt.train` | utility | `scripts/skillopt_mini.py` | 技能文本定向训练（rollout→验证门→best_skill） |
 | 22-pkos-soulselect | `pkos.operator.audit` | governance | `scripts/auditor_gate.py` | 调用方人格守卫（Meta-Auditor 机器执行面） |
+| 33-pkos-versiongraph | `pkos.versiongraph.maintain` | governance | `scripts/versiongraph.py` | 版本×代码图维护编排：套件小版本推进时重建 code-review-graph 代码图与架构 wiki（a.n.b 触发门；图导航省 token） |
 
 ## 典型任务 → 单元链
 

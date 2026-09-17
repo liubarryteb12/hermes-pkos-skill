@@ -252,7 +252,11 @@ classification-sub-domain: 01-Codex工具
 
 **不擅自决定铁律**：`needs_human_review=true` 的件在 `inbox_digest.py` 报告中单列 `needs_review` 数组（含 file / domain / confidence / reasoning / alternatives），报告输出后由用户裁决，禁止 agent 替用户选域。
 
-**回归测试**：`03-pkos-ingest/tests/test_classifier.py`（12 用例：单域强信号 / 跨域边界 / 匿名标题 / 无匹配兜底 / 批量模式）+ `test_inbox_digest.py`（5 用例：dry-run / 原子写 / 低置信度单列 / 匿名标题恢复 / DOMAIN_MAP 11 域覆盖），已挂 `tests/run_tests.py`。
+**双层 FM 硬门（2026-09-17 专项根因，v5.7.1）**：剪藏插件产出的文件常**自带完整 FM**（title/source/author/published/description/tags）；若盲写外层 FM，会把源文件的 FM 包进条目 body，造成 body 内嵌第二层 FM 的结构病（09-17 已修 7 件 X 帖子剪藏，备份 `_PKOS/_rollback/double-fm-20260917T211019/`）。`inbox_digest.py` 的 `has_double_fm(body)` 在装配前检测：body 起始行又起一段 `---` → 跳过并留痕 `report.double_fm`，交人工/专项修，**宁跳勿错写**。保守判据的可接受取舍：正文恰以 `---` 起始的剪藏也会被跳过（实际极少）。回归桩 `test_inbox_digest.py` 的 `has-double-fm`（纯函数）+ `main-double-fm-gate`（端到端真调 main）。
+
+**低置信度件的既定处置（2026-09-17 用户裁定，勿再逐件追问）**：`needs_human_review=true` 或 `classification-confidence < 0.5` 的件**照常入库并保持现状**——沿用分拣单给出的域，保留 `classification-confidence` / `classification-review: true` 留痕，不阻塞流水线、不擅自改域、不挂待办队列、不在 cron 报告里逐件追问。它们等**后续信息补充**（同类条目积累、用户明确指令、audit 复核）时再定域；仅当用户主动点名要裁决时才展开清单。理由：低置信度是分类器证据不足的正常输出而非错误，逐件追问会淹没报告里的真问题。
+
+**回归测试**：`03-pkos-ingest/tests/test_classifier.py`（12 用例：单域强信号 / 跨域边界 / 匿名标题 / 无匹配兜底 / 批量模式）+ `test_inbox_digest.py`（10 用例：dry-run / 原子写 / 低置信度单列 / 匿名标题恢复 / DOMAIN_MAP 11 域覆盖 / 备份区语义 / 备份区禁作输入 / has_double_fm 纯函数 / 双层FM端到端硬门 / source级防重门），已挂 `tests/run_tests.py`。
 
 # 批次审计（v0 锁死继承）
 
@@ -309,28 +313,28 @@ title: "\"道\" 不是找出来的..."      # 非法：第一个裸引号就把�
 
 ## ⑤ 写入原子性约束（v2 新增，锁死继承）
 
-**绝对禁止先移源文件再写目标**——这是 `_PKOS/INBOX/_processed/` 堆积 126 件半成品的历史根因（`inbox_digest.py` 旧版第 133 行 `shutil.move` 先于 `STAGE.write_text` 执行，但 `STAGE` 从未被消费，导致原件消失、产物悬空）。
+**绝对禁止先移源文件再写目标**——这是 `_PKOS/INBOX/_processed/` 堆积 126 件半成品的历史根因（该目录 09-17 已迁为 `_PKOS/_archive/ingested-originals/`）（`inbox_digest.py` 旧版第 133 行 `shutil.move` 先于 `STAGE.write_text` 执行，但 `STAGE` 从未被消费，导致原件消失、产物悬空）。
 
 正确顺序（`inbox_digest.py` 已实现）：
 1. 先写目标域目录（通过 `.tmp` 文件 + `rename()` 实现原子写入）
-2. **成功后**才移源文件到 `_processed/`
+2. **成功后**才把源文件移入原件备份区 `_PKOS/_archive/ingested-originals/`
 3. 任一环节失败 → 不回滚（但源文件未动，可重试）
 
 > 约束写在 `03-pkos-ingest/SKILL.md` 硬规则里，后续任何 ingest 脚本改动必须遵守此顺序。违反此规则的 commit 视为破坏性变更，需用户确认。
 
 ## ⑥ 半成品补救规范（v2 新增，09-11 沉淀）
 
-**触发条件**：`_processed/` 有 ≥10 件带 source URL 但缺 `type`/`status`/`domain`/`capture-method`/`pkos-schema` 字段的条目（"missing-type" 状态）。
+**触发条件**：收件箱（`_PKOS/INBOX/` + `obsidian知识库/`）有 ≥10 件带 source URL 但缺 `type`/`status`/`domain`/`capture-method`/`pkos-schema` 字段的条目（"missing-type" 状态）。
 
 **核心原则**：**原子写入——先写目标，成功后才移源文件**。任何脚本改动不得违反此顺序，否则会导致「原件消失、产物悬空」的半成品堆积。
 
 **处理流程**：
 
 ```
-1. 扫描 _processed/ 收集半成品列表
+1. 扫描收件箱（两个 INBOX）收集半成品列表——**原件备份区一律不扫**（扫它 = 全量重复，09-17 事故）
 2. 对每件：提取 title/source → 关键词匹配 domain → 补全 FM → 写入目标域目录（.tmp + rename 原子操作）
-3. validate_entry.py 校验通过后，才删除 _processed/ 中的原件
-4. 保留 _processed/ 原件作为备份，直到用户确认消化完毕
+3. validate_entry.py 校验通过后，才把原件移入备份区（只移不删）
+4. 原件在备份区 `_PKOS/_archive/ingested-originals/` 保留（前像，供 diff/溯源；TTL 策略未定，见该目录 README）
 ```
 
 **FM 补全规则**（批量自动填充）：
@@ -341,7 +345,7 @@ title: "\"道\" 不是找出来的..."      # 非法：第一个裸引号就把�
 - `pkos-schema: 1`
 
 **脚本实现要点**：
-- **禁止**：先 `shutil.move(p, PROCESSED)` 再写 staging → 这会制造悬空
+- **禁止**：先 `shutil.move(p, ARCHIVE/…)` 再写目标 → 这会制造悬空
 - **正确**：写目标域目录（通过 `.tmp` + `rename()` 原子操作）→ 成功后再移源文件
 - 验证必须在写入目标前完成，失败不回滚源文件
 
