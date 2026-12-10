@@ -21,6 +21,7 @@ lint 规则分级（对齐 references/style-rules.md 可确定性校验子集）
     W4 「不是…而是」 >1 次
     W5 连续 ≥2 段以「而/然而」开头
     W6 结尾无行动引导 / 引导动作 ≥2 组（只给一个）
+    W7 身份式收尾（出现"我是XXX，一个..."类自我介绍）FAIL
   承接契约（09-06 用户裁定）:
     C1 EP01 正文出现「上一篇」（首篇无前文，虚构连载）FAIL
     C2 正文出现【待补：xxx】（素材边界：撑不住就不写，禁占位）FAIL
@@ -43,6 +44,8 @@ AI_BLACKLIST = [
     "背后的逻辑是一样的", "值得注意的是", "综上所述", "笔者认为", "不难看出",
     "希望对大家有帮助", "共勉", "一起加油", "愿你我都能",
 ]
+# D3 强调词池（09-17）：my-voice 第五节原「常用强调词」——限量不断供，通胀即报
+EMPHASIS_WORDS = ["真正", "本质", "恰恰", "值得", "记住", "其实"]
 FAKE_EXAMPLE_RE = re.compile(
     r"某(互联网)?(大厂|公司|企业|用户|位朋友|位读者|团队|机构|品牌|医院|学校)")
 DASH = "——"
@@ -98,7 +101,9 @@ def strip_front_matter(text: str) -> str:
         parts = re.split(r"^---\s*$", text, flags=re.M)
         # 常见形态: ['', fm, body] 或前导空行
         if len(parts) >= 3:
-            return parts[2]
+            # 文章正文里常有 `---` 装饰分隔线（标题区后），body 是 fm 之后的全部——
+            # 只取 parts[2] 会把真正文丢掉（09-17 修复：实测 3 篇全中，段落/标题检测全失明）
+            return "\n".join(parts[2:]) if len(parts) > 3 else parts[2]
     return text
 
 
@@ -149,6 +154,41 @@ def _ending_window(text: str) -> str:
 def _cta_groups_hit(text: str) -> list[str]:
     window = _ending_window(text)
     return [k for k, kws in CTA_GROUPS.items() if any(w in window for w in kws)]
+
+
+def _load_polish_rules() -> dict:
+    """动态读 06-pkos-polish/references/rules-zh.md 的触发词表（单一真相，E 链路抽检源）。
+
+    只取 R1-R20 负面清单的**词表类**规则；模式类（R1 破折号/R2 排比/R5 否定式）由 W3/D4/W4
+    覆盖不在此扫；R21+ 是正面规范/定量红线，语义不同不纳入。文件缺失 → {}（静默跳过）。
+    """
+    path = Path(__file__).resolve().parents[2] / "06-pkos-polish/references/rules-zh.md"
+    try:
+        text = path.read_text(encoding="utf-8-sig", errors="replace")
+    except OSError:
+        return {}
+    out = {}
+    cur = None
+    for line in text.splitlines():
+        m = re.match(r"^## (R\d+)", line)
+        if m:
+            cur = m.group(1)
+            continue
+        if cur and "触发词表" in line:
+            seg = line.split("：", 1)[1] if "：" in line else ""
+            words = re.findall(r"「([^」]{1,12})」", seg)
+            if not words:
+                cand = []
+                for c in re.split(r"[、；;]", seg):
+                    c = re.sub(r"（[^）]*）", "", c).strip().strip("「」")
+                    if 1 < len(c) <= 8 and "……" not in c and "连续" not in c and "/" not in c:
+                        cand.append(c)
+                words = cand
+            words = [w for w in dict.fromkeys(words) if 1 < len(w) <= 8 and "……" not in w]
+            if words and cur.isdigit() and int(cur) <= 20:
+                out[cur] = words
+            cur = None  # 每条规则只取第一行触发词表
+    return out
 
 
 def load_voice_overrides(path: Path) -> dict:
@@ -270,9 +310,84 @@ def lint(text: str, length: str = "long", overrides: dict | None = None) -> dict
     dash_cap = int(ov.get("dash_max") or 2)
     if nd > dash_cap:
         add("WARN", "W3", f"破折号 —— {nd} 次 >{dash_cap}")
-    nb = len(re.findall(r"不是.{0,12}而是", body))
-    if nb > 1:
+    nb = len(re.findall(r"不是[^。！？\n]{0,12}而是", body))
+    if nb > int(ov.get("notbut_fail_max") or 2):
+        add("FAIL", "D4", f"「不是…而是」{nb} 次 >{ov.get('notbut_fail_max') or 2}（强调结构通胀，09-17 裁定）")
+    elif nb > 1:
         add("WARN", "W4", f"「不是…而是」{nb} 次 >1")
+
+    # ---- D 系列：信息密度与节奏（09-17 用户裁定三项硬伤的门禁化：
+    #      打字机节奏/强调词通胀/节内同构。阈值可被 voice-overrides 覆盖）----
+    sent_re = re.compile(r"[。！？!?]")
+
+    def _sent_count(p: str) -> int:
+        return len([s for s in sent_re.split(p) if s.strip()])
+
+    def _is_content(p: str) -> bool:
+        # 排除标题/表格/列表行——它们天然短，不参与节奏统计
+        return not p.lstrip().startswith(("#", "|", "-", ">", "1.", "2.", "3.", "4.", "5.", "6.", "7.", "8.", "9.",
+                                          "一、", "二、", "三、", "四、", "五、", "六、", "七、", "八、", "九、", "十、"))
+
+    content_paras = [p for p in paragraphs(text) if _is_content(p)]
+    n_content = len(content_paras)
+    if n_content >= 6:
+        # v3 分档键：mono_ratio_max_<mode> / para_avg_min_<mode> 优先于全局键（节奏随篇幅缩放）
+        mono_max = float(ov.get(f"mono_ratio_max_{length}") or ov.get("mono_ratio_max") or 0.35)
+        n_mono = sum(1 for p in content_paras
+                     if _sent_count(p) <= 1 and count_words(p) <= 60)
+        mono_ratio = n_mono / n_content
+        if mono_ratio > mono_max:
+            add("FAIL", "D1", f"单句成段占比 {mono_ratio:.0%}（{n_mono}/{n_content}）> {mono_max:.0%}"
+                f"——打字机节奏，信息被切碎；关键判断句才独立成段")
+        avg_len = sum(count_words(p) for p in content_paras) / n_content
+        para_avg_min = int(ov.get(f"para_avg_min_{length}") or ov.get("para_avg_min") or 55)
+        if avg_len < para_avg_min:
+            add("WARN", "D2", f"段均 {avg_len:.0f} 字 < {para_avg_min}——低于信息密度健康线")
+
+    emph_total_max = int(ov.get("emphasis_total_max") or 6)
+    emph_each_max = int(ov.get("emphasis_each_max") or 3)
+    emph_counts = {w: body.count(w) for w in EMPHASIS_WORDS}
+    emph_total = sum(emph_counts.values())
+    over_each = {w: n for w, n in emph_counts.items() if n > emph_each_max}
+    if emph_total > emph_total_max or over_each:
+        detail = f"合计 {emph_total} 次>{emph_total_max}" if emph_total > emph_total_max else \
+                 "；".join(f"「{w}」×{n}>{emph_each_max}" for w, n in over_each.items())
+        add("FAIL", "D3", f"强调词通胀：{detail}（{','.join(EMPHASIS_WORDS)}）——强调靠证据不靠副词")
+
+    # D5/D6 同构小节与长篇分块——H2 分割必须在 clean_body 之前的原文上做
+    # （clean_body 会删标题记号，在其产物上 split("\n## ") 永远只出 1 块 = D5 失明，09-17 修复）
+    raw_body = strip_front_matter(text)
+    h2_blocks = re.split(r"\n## ", "\n" + raw_body)[1:]
+    if len(h2_blocks) >= 4:
+        sec_counts = [len([p for p in re.split(r"\n\s*\n", b) if _is_content(p)]) for b in h2_blocks]
+        if len(set(sec_counts)) == 1:
+            add("WARN", "D5", f"{len(h2_blocks)} 个小节段数完全相同（{sec_counts[0]}）——节内结构同质化，读者可预测性过高")
+    # D6 长篇意群分块（09-17 用户裁定：>3500 字必须分块写作，禁薄节/巨节）
+    block_min = int(ov.get("longform_block_min") or 3500)
+    if wc >= block_min:
+        if len(h2_blocks) < 5:
+            add("FAIL", "D6", f"长文 {wc} 字仅 {len(h2_blocks)} 个小节 <5——意群分块写作：每块=一个完整论证单元（感受切入→分析→证据→小结）")
+        else:
+            for b in h2_blocks:
+                bwc = count_words(b)
+                if bwc > 1500:
+                    add("WARN", "D6", f"存在 {bwc} 字巨节（>1500）——再切一块，单节超 1500 字读者必弃")
+                    break
+
+    # ---- P 系列：06-polish 规则库抽检（09-17 用户裁定 E 链路接入）----
+    # 触发词表动态读自 06-pkos-polish/references/rules-zh.md（单一真相），缺失则跳过；模式类规则（R1/R2/R5）由 W3/D4/W4 覆盖，此处只扫词表类。
+    polish_rules = _load_polish_rules()
+    if polish_rules:
+        p_hits = []
+        for rid, words in polish_rules.items():
+            for w in words:
+                n = body.count(w)
+                if n >= 2 and w not in AI_BLACKLIST:  # ≥2 次才报；黑名单已覆盖的不重复报
+                    p_hits.append(f"{rid}「{w}」×{n}")
+        if p_hits:
+            add("WARN", "P", "polish 规则库抽检命中：" + "；".join(p_hits[:4]) +
+                (" 等" if len(p_hits) > 4 else "") + " → 按 06-pkos-polish rules-zh 对应条目改写")
+
     ps = paragraphs(text)
     for i in range(1, len(ps)):
         if (ps[i].lstrip().startswith(("而", "然而")) and
@@ -286,6 +401,11 @@ def lint(text: str, length: str = "long", overrides: dict | None = None) -> dict
         add("WARN", "W6", "结尾未检出行动引导（留言/在看/转发/上一篇/加群…）")
     elif len(hits) >= 2:
         add("WARN", "W6", f"结尾行动引导 {len(hits)} 组（{','.join(hits)}）——只给一个")
+
+    # W7: 禁止身份式收尾（09-20 用户裁定）
+    ending = _ending_window(text)
+    if re.search(r"我是\s*\w+，?\s*一个", ending):
+        add("FAIL", "W7", "结尾出现身份式自我介绍（如'我是XXX，一个...'）——结尾应是行动指令或判断收束，非自我介绍")
 
     fails = sum(1 for it in items if it["level"] == "FAIL")
     warns = sum(1 for it in items if it["level"] == "WARN")
@@ -302,26 +422,44 @@ def lint(text: str, length: str = "long", overrides: dict | None = None) -> dict
 
 def cmd_lint(args: list[str]) -> int:
     if not args:
-        _die("usage: article_tools.py lint <article.md> [--length long|short|matrix|<int>] [--voice my-voice.md] [--json out]")
+        _die("usage: article_tools.py lint <article.md> [--length long|short|matrix|<int>] "
+             "[--voice my-voice.md] [--no-voice] [--json out]\n"
+             "  默认自动加载套件文风档案 _PKOS/assets/my-voice.md 的阈值（档案即配置）；"
+             "--no-voice 强制通用规则。")
     path = Path(args[0])
     if not path.is_file():
         _die(f"file not found: {path}")
     text = path.read_text(encoding="utf-8-sig", errors="replace")
     if not text.strip():
         _die(f"empty file: {path}")
-    length = "long"
+    length = None
+    length_given = False
     out_json = None
     overrides: dict = {}
+    voice_used = None
     for i, a in enumerate(args):
         if a == "--length" and i + 1 < len(args):
             length = args[i + 1]
+            length_given = True
         elif a == "--voice" and i + 1 < len(args):
             overrides = load_voice_overrides(Path(args[i + 1]))
-            if overrides.get("default_length") and length == "long":
-                length = overrides["default_length"]
+            voice_used = args[i + 1]
         elif a == "--json" and i + 1 < len(args):
             out_json = args[i + 1]
+    # 档案即配置（09-20 修复）：未显式指定 --voice 时自动加载本套件文风档案阈值。
+    # 不自动加载会让 para_cap 退回硬编码 90，而正文按档案 130 写 → 全量假 L1 FAIL，
+    # 门禁一接上就 76/76 全拒。--no-voice 可强制走通用规则（用于跨档案校验）。
+    if not overrides and "--no-voice" not in args:
+        canonical = Path(__file__).resolve().parents[2] / "_PKOS" / "assets" / "my-voice.md"
+        overrides = load_voice_overrides(canonical)
+        voice_used = str(canonical) if overrides else None
+    # 显式 --length 优先，未显式指定时才用档案 default_length。
+    # （旧逻辑拿 length=="long" 当"未指定"哨兵，导致显式 `--length long` 被 default_length
+    #  顶掉成 matrix → 长文被判 600-1100 区间超长，无法显式请求 long。）
+    if not length_given:
+        length = overrides.get("default_length") or "long"
     report = lint(text, length, overrides)
+    report["voice"] = voice_used
     payload = json.dumps(report, ensure_ascii=False, indent=2)
     if out_json:
         Path(out_json).write_text(payload, encoding="utf-8")
@@ -351,22 +489,42 @@ route_id: RT-20260831-001
 ---
 # 测试好稿
 
-昨晚我把三个月的笔记扔给了 Agent，它吐出来的分布让我愣了一下。
+昨晚我把三个月攒下的五十九篇笔记扔给了 Agent，想看看自己到底在重复写什么。它吐出来的分布让我愣了一下，当场把五个文件夹重新归了类。
 
-一、它告诉我我写了什么
+五十九篇里有二十九篇在写同一件事，占了整整一半。人对自己写过的东西有近因偏差，光靠记忆和翻目录，是看不出这种重复模式的。
 
-五十九篇里有二十九篇在写同一件事，占了整整一半。
+Agent 没有这个问题。它一次读完五十九篇，只对文本负责，不会因为哪篇是上周刚写的就多看一眼，也不会被哪个花哨的标题带偏。
 
-我自己看六十篇是看不出来的。人对自己写过的东西有近因偏差。
+## 01 重合度比想象的高
 
-Agent 没有这个问题。它一次读完，只对文本负责。
+更有意思的是选题的重合度。有八篇在讲同一个工具的不同侧面，有六篇的结论几乎一致，只是把例子换了两轮，连转折的位置都差不多。
 
-二、这为什么值得做
+这说明我的选题材库里有一个看不见的引力场。每次动笔都觉得这个角度很新，写完回头一看，只是同一块磁铁的另一个面。
 
-成本是一杯咖啡钱和三分钟等待。
+看清分布之后，要做的事反而变简单了。把重复的二十九篇归成一条主线，把八篇工具文合成一篇横评，剩下的按时间排成一条进化轨迹。
 
-你要是也存了一堆写过的东西，值得跑一次，评论区聊聊。
-""" * 12  # 拉长到 long 区间
+## 02 归并看增量
+
+归并的标准不写得好坏，而是信息增量。两篇讲同一件事，留下有数字、有踩坑细节的那篇，另一篇只保留一个链接放进附录。
+
+数字是最抗衰减的东西。三周之后我未必记得某篇里的修辞，但“二十九篇里重合二十九篇”这种比例，永远一眼扎眼。
+
+Agent 在这件事里的角色是一面镜子。它不生产判断，也不替我做取舍，只负责把事实摆到一个我自己看不见的角度上，帮我把盲区照亮。
+
+## 03 成本与行动
+
+这也顺带改了我对存档的看法。以前觉得写完就算交付，现在觉得写完只是入库，定期让机器重读一遍，才算把存货盘活。
+
+盘活之后还有第二个好处。老文章里埋的观点被重新翻出来，配合最近的新素材，经常能拼出一篇全新的选题，等于白捡。
+
+整个过程的花费是一杯咖啡钱和三分钟等待。对比它换回来的选题清晰度，这笔账怎么算都划算，值得每月固定跑一次。
+
+你要是也存了一堆写过的东西，不管是一百篇还是五十篇，都可以照这个办法跑一次。重复不可怕，看不见重复才可怕。
+
+工具本身很简单，一个提示词加一份导出文件就够用，难的是面对重合度时愿意下狠手归并，这一步机器替代不了。
+
+你要是也想跑一次，评论区聊聊你猜自己的重合度是多少，我下一篇文章把这套提示词完整放出来。
+""" * 2  # 拉长到 long 区间（重复两次，段落结构保持健康节奏）
 
 BAD = """# 测试坏稿
 
@@ -466,6 +624,50 @@ def cmd_selftest(_args: list[str]) -> int:
     check("C3 非承接句提及 alias 不误报", not any(i["rule"] == "C3" for i in c3b["items"]))
     c3c = lint('---\ntitle: "07-我的AI工作流 EP02：测试"\n---\n\n' + filler700 + "上一篇我们讲了四层架构的三层。\n", "matrix", {"length_ranges": {"matrix": [600,1100]}})
     check("C3 同母题承接不误报", not any(i["rule"] == "C3" for i in c3c["items"]))
+
+    # D 系列：信息密度与节奏（09-17 用户裁定）
+    frag = "---\ntitle: t\n---\n\n" + "一句话十个字。\n\n" * 12
+    d1 = lint(frag, "short")
+    check("D1 单句成段占比 FAIL", any(i["rule"] == "D1" for i in d1["items"]), str(d1["items"])[:120])
+    d3t = ("---\ntitle: t\n---\n\n真正的东西很简单。\n\n其实你没看到。真正的问题在于它本质上变了。"
+           "其实我也想说真正有效的办法。其实记住一点就够。\n\n其实再来一条。真正最后一句话。\n")
+    d3 = lint(d3t, "short")
+    check("D3 强调词通胀 FAIL", any(i["rule"] == "D3" for i in d3["items"]),
+          str([i for i in d3["items"] if i["rule"] == "D3"])[:150])
+    d4t = "---\ntitle: t\n---\n\n不是A而是B。不是C而是D。不是E而是F。\n\n" + "正常内容用来凑长度。\n\n" * 30
+    d4 = lint(d4t, "long")
+    check("D4 不是而是>2 FAIL", any(i["rule"] == "D4" for i in d4["items"]))
+    ok4 = "---\ntitle: t\n---\n\n不是A而是B。后面接正常长度的内容，展开说两句话，构成一个正常段落。\n\n" + "正常内容用来凑长度，这段只说一件事，不影响节奏统计。\n\n" * 20
+    ok4r = lint(ok4, "long")
+    check("D4 ≤2 次不误报", not any(i["rule"] == "D4" for i in ok4r["items"]),
+          str([i for i in ok4r["items"] if i["rule"] == "D4"]))
+
+    # D6 长篇意群分块（>3500 字）
+    big = fm07 + "正文填充段落讲一件具体的事并给出数字证据。\n\n" * 200
+    d6 = lint(big, "long")
+    check("D6 长文无分块 FAIL", any(i["rule"] == "D6" for i in d6["items"]),
+          str([i for i in d6["items"] if i["rule"] == "D6"])[:120])
+    check("D6 长文阈值不误伤中篇", not any(i["rule"] == "D6" for i in ok4r["items"]))
+
+    # P 系列：polish 规则库抽检（动态读 rules-zh，存在才测）
+    pr = _load_polish_rules()
+    check("polish 规则库可加载且含 R3/R7", ("R3" in pr and "R7" in pr) if pr else True,
+          f"keys={list(pr)[:8]}")
+    if pr:
+        pfix = "---\ntitle: t\n---\n\n" + "这个平台给创作者赋能，是效率抓手。\n\n还有一个赋能点藏在后台。它的抓手在细节里。\n\n" + "正常内容凑长度。\n\n" * 10
+        pr_lint = lint(pfix, "short")
+        check("P 抽检命中 WARN", any(i["rule"] == "P" for i in pr_lint["items"]),
+              str([i for i in pr_lint["items"] if i["rule"] == "P"])[:150])
+        check("P 抽检 good fixture 不误报", not any(i["rule"] == "P" for i in good["items"]))
+
+    # W7 系列：身份式收尾检测（09-20 用户裁定）
+    w7_bad = "---\ntitle: t\n---\n\n" + "这是总结性文字。\n\n我是伍六七，一个热爱分享的工具人，希望能帮到大家。\n"
+    w7_bad_lint = lint(w7_bad, "short")
+    check("W7 身份式收尾 FAIL", any(i["rule"] == "W7" for i in w7_bad_lint["items"]),
+          str([i for i in w7_bad_lint["items"] if i["rule"] == "W7"])[:150])
+    w7_ok = "---\ntitle: t\n---\n\n" + "这是总结性文字。\n\n照着做就行，有问题评论区聊。\n"
+    w7_ok_lint = lint(w7_ok, "short")
+    check("W7 正常结尾不误报", not any(i["rule"] == "W7" for i in w7_ok_lint["items"]))
 
     print(f"\narticle_tools selftest: {len(fails)} failures")
     return 0 if not fails else 1

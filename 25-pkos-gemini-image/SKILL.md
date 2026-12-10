@@ -21,6 +21,8 @@ replaces: []
 > **原子外部能力单元**（gptimage2use 的对位低价通道）：封装「OpenCLI → 登录态 Chrome → Gemini Images → Downloads → workspace」全链路。
 > - 零 API 成本；产出质量与尺寸（1024 宽级）实测可用
 > - A4 公理：无状态；**产出物铁律：只落 workspace（`--out-dir`），绝不写 skill/套件目录**
+>
+> **配合 35-pkos-promptmaster（2026-09-18 挂接）**：prompt 写不好/想优化再出图 → 先走 `35-pkos-promptmaster`（pkos.prompt.engineer，Gemini 工具路由）产生产级 prompt 再投本单元；本单元仍原样透传，不改写 prompt 语义。
 
 # 使用前提
 
@@ -29,7 +31,7 @@ replaces: []
 # 机器脚本（gemini_image.py）
 
 ```bash
-python 25-pkos-gemini-image/scripts/gemini_image.py --prompt "灯塔插画, 扁平矢量风" --out-dir "D:/00.AIagent/hermesagent/workspace/gemini-images"
+python 25-pkos-gemini-image/scripts/gemini_image.py --prompt "灯塔插画, 扁平矢量风" --out-dir "<OUTPUT_ROOT>/gemini-images"
 python 25-pkos-gemini-image/scripts/gemini_image.py --prompt-file p.txt --timeout 300 --keep-in-downloads
 ```
 

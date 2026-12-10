@@ -1,7 +1,7 @@
 # PKOS v2 详细状态报告
 
 > **生成时间**：2026-08-27
-> **范围**：D:\deepseekharness\workspace\skills\personal-knowledge-os（PKOS 套件）
+> **范围**：<LEGACY_ROOT>\workspace\skills\personal-knowledge-os（PKOS 套件）
 > **来源**：15+ 轮 v2 设计实施 + 梯次 0/1/2 执行层补足 + 真跑 e2e
 
 ---
@@ -142,7 +142,7 @@
 
 调度器：`tests/e2e_runner.py`（5 步：index → lint → runner → refs → validate_entry）
 
-**真跑结果**（on `D:\obsidian知识库\obsidian知识库`，1154 .md 真实数据）：
+**真跑结果**（on `<VAULT_ROOT>`，1154 .md 真实数据）：
 
 | 步骤 | 结果 | 时长 |
 |---|---|---|
@@ -235,7 +235,7 @@ round-17  (2026-08-27  e2e 真跑 + 实施发现)
 
 ```bash
 # 单能力验证
-python 16-pkos-maintenance-index/scripts/index.py --vault D:\obsidian知识库\obsidian知识库 --out _PKOS --json
+python 16-pkos-maintenance-index/scripts/index.py --vault <VAULT_ROOT> --out _PKOS --json
 python 04-pkos-knowledge-service-commit/scripts/commit.py --vault ... --target x.md --from triaged --to analyzed
 python 17-pkos-audit-lint/scripts/lint.py --vault ... --mode report-only --rules fm-missing-fields,tag-coverage
 
@@ -245,7 +245,7 @@ python tests/contract_refs.py --verbose         # 15 SKILL.md 引用校验
 python tests/run_tests.py                       # 19 v0 base 回归
 
 # 一键 e2e
-python tests/e2e_runner.py --vault D:\obsidian知识库\obsidian知识库
+python tests/e2e_runner.py --vault <VAULT_ROOT>
 ```
 
 ---
@@ -284,7 +284,7 @@ python tests/e2e_runner.py --vault D:\obsidian知识库\obsidian知识库
 ## 12. 附：仓库目录速查
 
 ```
-D:\deepseekharness\workspace\skills\personal-knowledge-os\
+<LEGACY_ROOT>\workspace\skills\personal-knowledge-os\
 ├── docs/                                  # 4 份核心文档
 │   ├── pkos-v2-design.md                  # 设计哲学 / 公理 / 状态机
 │   ├── pkos-global-optimization-plan.md   # 全局优化

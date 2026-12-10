@@ -1,0 +1,9 @@
+{
+  "capability_id": "pkos.gzh.reconcile",
+  "name": "36-pkos-gzhreconcile",
+  "version": "1.0.1",
+  "stage": "verify",
+  "compatible_pkos_schema": ">=4.5.0",
+  "description": "公众号五源对账枢纽：账本↔线上平台状态差异检测与幂等修正（标准 SSOT=contracts/gzh-reconcile-policy.md）",
+  "created": "2026-09-20"
+}

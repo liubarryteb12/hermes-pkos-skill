@@ -38,12 +38,16 @@ UNIT_DIRS = {
     "pkos.gemini.image": "25-pkos-gemini-image",
     "pkos.gemini.video": "26-pkos-gemini-video",
     "pkos.gptimage2use": "27-pkos-gptimage2use",
+    "pkos.imageapiuse": "27-pkos-imageapiuse",
     "pkos.topic.generate": "28-pkos-topic",
     "pkos.trend.collect": "29-pkos-trend",
     "pkos.scorecard.judge": "30-pkos-scorecard",
     "pkos.imageprompt.compose": "31-pkos-imageprompt",
     "pkos.suitegen.assemble": "32-pkos-suitegen",
     "pkos.versiongraph.maintain": "33-pkos-versiongraph",
+    "pkos.prompt.engineer": "35-pkos-promptmaster",
+    "pkos.gzh.reconcile": "36-pkos-gzhreconcile",
+    "pkos.browser.automate": "34-pkos-browser-skill",
 }
 
 

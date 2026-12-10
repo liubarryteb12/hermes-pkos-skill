@@ -40,7 +40,10 @@ from pathlib import Path
 
 # Paths
 SKILL_ROOT = Path(__file__).resolve().parents[2]
-VAULT = Path(r"D:\obsidian知识库\obsidian知识库")
+sys.path.insert(0, str(SKILL_ROOT / "scripts"))
+import pkos_paths as _ppm  # noqa: E402
+
+VAULT = _ppm.get_vault()
 # 原件备份区：每件都已在库内有对应条目，扫它 = 全量重复（09-17 事故）。仅登记路径，禁作输入。
 ARCHIVE = VAULT / "_PKOS" / "_archive" / "ingested-originals"
 # 真正的扫描源：两个收件箱

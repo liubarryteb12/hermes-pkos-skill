@@ -1,6 +1,6 @@
 # 知识库架构规范（vault-architecture:1，2026-09-05 方案 A 定稿）
 
-> 权威落点：用户 vault `D:\obsidian知识库\obsidian知识库` 采用本规范。任何新单元/新脚本涉及 vault 目录结构、type/domain 词表、FM 字段时，以本文件为唯一真相。
+> 权威落点：用户 vault `<VAULT_ROOT>` 采用本规范。任何新单元/新脚本涉及 vault 目录结构、type/domain 词表、FM 字段时，以本文件为唯一真相。
 
 ## 1. 目录架构（权威）
 
@@ -25,7 +25,7 @@
 规则：
 1. 编号只留给「域目录」；域 MOC 文件移入域内，库级 MOC 留根。
 2. `_` 前缀 = 归档/系统/暂存语义，与编号域分开；顶层不再允许出现 `_作者` 类活动内容目录（归 90-归档/作者）。原件备份区 = `_PKOS/_archive/ingested-originals/`（**任何 ingest 脚本禁作输入**：每件都已在库内有条目，扫它 = 全量重复）。
-3. **禁止出现嵌套库**：vault 内不得存在名为库根名（`obsidian知识库`）的子目录——剪藏工具输出路径若指向 `D:\obsidian知识库\obsidian知识库\obsidian知识库` 即配置错误，X 帖一律收 `02-AI与Codex/使用相关/_X帖子收藏/`。
+3. **禁止出现嵌套库**：vault 内不得存在名为库根名（`obsidian知识库`）的子目录——剪藏工具输出路径若指向 `<VAULT_ROOT>\obsidian知识库` 即配置错误，X 帖一律收 `02-AI与Codex/使用相关/_X帖子收藏/`。
 3'. **`obsidian知识库/`（库根同名子目录）= 剪藏输入点（第二 INBOX），2026-09-05 用户裁定收编**：剪藏工具（浏览器插件等）配置的输出路径 `...\obsidian知识库\obsidian知识库\obsidian知识库\` 持续写入，与其反复手动归位，不如登记为正式输入通道。它与 `_PKOS/INBOX/` 同级：intake 扫描范围 = `_PKOS/INBOX/` + `obsidian知识库/` + 该通道；文件按规则 5 路由归位后，原件移入统一原件备份区 `_PKOS/_archive/ingested-originals/`（09-17 起；旧 `_processed/` 名已废）。**工具侧不改配置也成立**——本目录的存在是预期，不是残留。
 4. X 帖文件名消歧惯例：`Post by @<user> on X (<tweetid>).md`（推文 ID 后缀，遇撞名必加）。
 5. 新内容路由：网页/X 剪藏 → `02-AI与Codex/使用相关/<子域>/`；技能/MCP 文档 → `04-工作流与Skills/`；生信 → `07-生信分析/`；其余按域对号入座；不确定 → 90-归档。

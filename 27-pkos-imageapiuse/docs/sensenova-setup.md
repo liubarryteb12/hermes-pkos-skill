@@ -72,7 +72,7 @@
 ```bash
 cp shared/image-api/config.example.json shared/image-api/config.json
 # 或直接用环境变量覆盖
-export PKOS_IMG_CONFIG="D:/00.AIagent/pkos/skills/personal-knowledge-os/27-pkos-imageapiuse/shared/image-api/config.example.json"
+export PKOS_IMG_CONFIG="<PKOS_SKILL_ROOT>/27-pkos-imageapiuse/shared/image-api/config.example.json"
 ```
 
 **设置凭证**：
@@ -84,7 +84,7 @@ export PKOS_IMG_API_KEY=sk-你的SenseNova密钥
 
 ### CLI（直接调用）
 ```bash
-cd D:/00.AIagent/pkos/skills/personal-knowledge-os/27-pkos-imageapiuse
+cd <PKOS_SKILL_ROOT>/27-pkos-imageapiuse
 
 # 基本出图（默认 auto 尺寸）
 python scripts/generate.py --prompt "一只橘猫坐在樱花树下，吉卜力风格"
@@ -150,7 +150,7 @@ print(result["file"])  # 输出图片路径
 
 ```bash
 # 单元测试（已包含 sensenova quirks 测试）
-cd D:/00.AIagent/pkos/skills/personal-knowledge-os/27-pkos-imageapiuse
+cd <PKOS_SKILL_ROOT>/27-pkos-imageapiuse
 python tests/test_sensenova.py -v
 python tests/test_generate.py -v
 ```

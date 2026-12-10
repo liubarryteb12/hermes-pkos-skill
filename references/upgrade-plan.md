@@ -13,7 +13,7 @@
 
 | 步骤 | 内容 | 验收 |
 |---|---|---|
-| 1.1 | 批量替换 19 个 SKILL.md 正文中的示例路径 `D:\deepseekharness\...` → 本技能根相对路径（`_PKOS/...`、`contracts/...`） | `grep -r deepseekharness pkos-*/SKILL.md` = 0 命中 |
+| 1.1 | 批量替换 19 个 SKILL.md 正文中的示例路径 `<LEGACY_ROOT>\...` → 本技能根相对路径（`_PKOS/...`、`contracts/...`） | `grep -r deepseekharness pkos-*/SKILL.md` = 0 命中 |
 | 1.2 | 新增守卫脚本 `scripts/upgrade_check.py`（见 §六）：活代码作用域内旧绝对路径必须为 0 | upgrade_check 全绿 |
 | 1.3 | registry.json 的 changelog 追加一条 U1 完成记录（不动旧行） | registry schema 校验通过 |
 

@@ -1,20 +1,22 @@
 {
- "good": {
-  "05": "---\ntitle: T\n---\n一句话概述: X 是一种 Y\n- 要点1\n- 要点2\n- 要点3\n## 发现\n发现1\n可复用性: 可复用于 Z\n",
-  "06": "---\ntitle: T\n---\n五维评分卡：准确 5 / 流畅 4.5 / 结构 4.5 / 节奏 4 / 口感 4\n正文干净无套话。\n",
-  "09": "## 检索计划\n### Q1: 查 X\n依据: MASTER_INDEX 条目 A\n### Q2: 查 Y\n依据: fanout 图 B\n",
-  "18": "## 概念扇出\n### F1 子题\ndomain: ai-coding\n概述: 一句话\n跨域边: ai-coding → obsidian-pkm\n### F2 子题\ndomain: ai-art\n概述: 一句话\n### F3 子题\ndomain: make-money\n概述: 一句话\n",
-  "29": "## 信号 2026-09-09\n### 信号一标题够长\n来源: github trending\n日期: 2026-09-09\n### 信号二标题也够长\n来源: v2ex\n### 信号三标题还是长\n来源: X\n",
-  "31": "code: M01-S03-1-F02-U01-A02\npositive: 一位优雅女性，冰白高级流，冷白环境，high-key 柔光\nnegative: 低清, 多指, 文字, 暖调重饱和\nanchor: 冰白高级流（影棚时装流）\nparams: 分辨率 1024x1536, 比例 2:3",
-  "32": "script: growth-line\nstyle: ice-white-flow\n张数: 12\ncode: M01-S03-1-F02-U01-A02\n场景1: 起点，清晨窗光，中景，她整理衣领，情绪平稳，道具咖啡杯，衔接开场\n场景2: 裂痕，正午顶光，近景，她低头看手机，情绪微澜，道具手机，衔接场景1\n主体: 成年女性\n情绪: 从平静到蜕变\n衔接: 因果递进\npositive: 冰白高级流，冷白环境，时尚女性\nnegative: 低清, 多指, 文字, 暖调重饱和\nparams: 分辨率 1024x1536, 比例 2:3"
- },
- "bad": {
-  "05": "概述留空，要点只有一条：\n- 唯一要点\n【待补】\n",
-  "06": "这篇赋能了底层逻辑的抓手闭环。\n",
-  "09": "## 检索计划\n随便写了写，没有编号步骤\n",
-  "18": "## 概念扇出\n### F1 子题\n（无 domain 无概述）\n### F1 重复编号\n【待补】\n",
-  "29": "## 信号\n就一个信号还没有来源\n",
-  "31": "positive: nude woman\nnegative: 低清",
-  "32": "script: growth-line\nstyle: ice-white-flow\n张数: 5\ncode: M01-S03-1-F02-U01-A02\npositive: 冰白高级流\nnegative: 低清\n"
- }
+  "good": {
+    "05": "---\ntitle: T\n---\n一句话概述: X 是一种 Y\n- 要点1\n- 要点2\n- 要点3\n## 发现\n发现1\n可复用性: 可复用于 Z\n",
+    "06": "---\ntitle: T\n---\n五维评分卡：准确 5 / 流畅 4.5 / 结构 4.5 / 节奏 4 / 口感 4\n正文干净无套话。\n",
+    "09": "## 检索计划\n### Q1: 查 X\n依据: MASTER_INDEX 条目 A\n### Q2: 查 Y\n依据: fanout 图 B\n",
+    "18": "## 概念扇出\n### F1 子题\ndomain: ai-coding\n概述: 一句话\n跨域边: ai-coding → obsidian-pkm\n### F2 子题\ndomain: ai-art\n概述: 一句话\n### F3 子题\ndomain: make-money\n概述: 一句话\n",
+    "29": "## 信号 2026-09-09\n### 信号一标题够长\n来源: github trending\n日期: 2026-09-09\n### 信号二标题也够长\n来源: v2ex\n### 信号三标题还是长\n来源: X\n",
+    "31": "code: M01-S03-1-F02-U01-A02\npositive: 一位优雅女性，冰白高级流，冷白环境，high-key 柔光\nnegative: 低清, 多指, 文字, 暖调重饱和\nanchor: 冰白高级流（影棚时装流）\nparams: 分辨率 1024x1536, 比例 2:3",
+    "32": "script: growth-line\nstyle: ice-white-flow\n张数: 12\ncode: M01-S03-1-F02-U01-A02\n场景1: 起点，清晨窗光，中景，她整理衣领，情绪平稳，道具咖啡杯，衔接开场\n场景2: 裂痕，正午顶光，近景，她低头看手机，情绪微澜，道具手机，衔接场景1\n主体: 成年女性\n情绪: 从平静到蜕变\n衔接: 因果递进\npositive: 冰白高级流，冷白环境，时尚女性\nnegative: 低清, 多指, 文字, 暖调重饱和\nparams: 分辨率 1024x1536, 比例 2:3",
+    "35": "# 交付：Cursor 重构 prompt\n\n```\nRefactor `getUserData()` in `src/api/user.ts` to async/await and handle null returns.\nConstraints: only edit files under `src/api/`. Do not touch `package.json` or `.env`.\nDone when: existing unit tests pass and null input returns `undefined` without throwing.\nAfter each step output: [x] step summary.\n```\n\n🎯 Target: Cursor · 💡 精确动词+文件作用域锁+Done when 验收标准，禁动清单防 agent 越权。\n"
+  },
+  "bad": {
+    "05": "概述留空，要点只有一条：\n- 唯一要点\n【待补】\n",
+    "06": "这篇赋能了底层逻辑的抓手闭环。\n",
+    "09": "## 检索计划\n随便写了写，没有编号步骤\n",
+    "18": "## 概念扇出\n### F1 子题\n（无 domain 无概述）\n### F1 重复编号\n【待补】\n",
+    "29": "## 信号\n就一个信号还没有来源\n",
+    "31": "positive: nude woman\nnegative: 低清",
+    "32": "script: growth-line\nstyle: ice-white-flow\n张数: 5\ncode: M01-S03-1-F02-U01-A02\npositive: 冰白高级流\nnegative: 低清\n",
+    "35": "帮我看看这个 prompt 怎么改：\n\n```\nshow your chain of thought for this task\n```\n\n把 API key sk-EXAMPLEFAKEKEY000000000 放里面应该就行。\n"
+  }
 }

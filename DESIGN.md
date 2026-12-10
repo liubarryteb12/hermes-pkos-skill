@@ -110,7 +110,7 @@ Theory Layer 是对 v0.2.0 设计文档的**概念升级**，不推翻已有决�
 
 ## 1. 现状盘点：我们站在什么地基上
 
-### 1.1 Obsidian 库现状（`D:\obsidian知识库\obsidian知识库`）
+### 1.1 Obsidian 库现状（`<VAULT_ROOT>`）
 
 | 已有资产 | 内容 | 对 PKOS 的意义 |
 |---|---|---|
@@ -225,7 +225,7 @@ raw ──(ingest 完成)──▶ triaged ──(analysis 完成)──▶ anal
 ### 3.3 Vault 目录拓扑（新增最小侵入）
 
 ```
-D:\obsidian知识库\obsidian知识库\
+<VAULT_ROOT>\
 ├── （既有结构全部不动）
 └── _PKOS/                      ← 新增系统区
     ├── INBOX/                  ← 本地文件投放区：PDF/DOCX/MD 拖进来由 01-pkos-intake 扫描分拣；URL 新链接对话直给
@@ -449,7 +449,7 @@ workspace/skills/personal-knowledge-os/
 
 1. **收件区位置（已定型）**：URL 新链接在对话里直给 ①；本地物件与 Clipper 已落地的剪藏都算「物件」，由 ⓪ 01-pkos-intake 扫描 `_PKOS/INBOX/` 与现有落点后分拣归位——两渠道路径是否在目标态合并，用 M1-M2 实际使用数据再定。
 2. **新 skill 的安装位置（已查明，已确认）**：DSH 只扫描 4 个 skill 根（项目级 `<root>/.dsh/skills`、`<root>/.agents/skills`；用户级 `~/.dsh/skills`、`~/.agents/skills`），项目级优先，原生支持符号链接并带热更新监听。会话工作区 `workspace/skills/` 本身不在扫描范围。**拟定策略**：各模块在 `workspace/skills/personal-knowledge-os/` 下开发，安装时把每个 `pkos-*` 目录以 junction 链接进 `~/.dsh/skills/`（一次性批准），改完即热生效，无需复制。**已确认（2026-08-23）**：junction 方案经实战验证——dsh-memory-plugin 的安装与移除均走 junction + 热刷新，即时生效且卸载干净；动工时照此执行。
-3. **vault 写权限**：`D:\obsidian知识库` 在会话沙箱工作区之外，流水线运行时会逐次请求写权限批准——接受交互式批准，还是调整沙箱策略？（2026-08-23 更新：当前环境文件策略已是全量访问、无逐次批准，此问题在当下已消解；若策略回调需重议。）
+3. **vault 写权限**：`<VAULT_ROOT>` 在会话沙箱工作区之外，流水线运行时会逐次请求写权限批准——接受交互式批准，还是调整沙箱策略？（2026-08-23 更新：当前环境文件策略已是全量访问、无逐次批准，此问题在当下已消解；若策略回调需重议。）
 4. **OpenViking 记忆库：已裁决（2026-08-23）不并入**。OpenViking server 与 dsh 记忆插件已从本机整体移除（轻薄本轻量优先）；跨会话检索以文件树为唯一事实源，未来如确需索引层，另评估本地优先方案。
 5. **触发方式**：各环节用手动触发起步，还是 M2 直接做一条「一键跑完」的主命令？
 6. **凭证安全（立即行动项，不等评审）**：`~/.dsh/skills/567-image-generation/config.json` 中存有明文真实 API key——建议尽快在服务商侧轮换该 key，并按 §4.7 迁移为环境变量/凭证引用。

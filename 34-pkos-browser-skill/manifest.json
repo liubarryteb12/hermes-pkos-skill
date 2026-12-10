@@ -1,0 +1,12 @@
+{
+  "name": "pkos.browser.automate",
+  "version": "1.0.0",
+  "owner": "PKOS Maintainers (Tencent BSK 适配层)",
+  "updated_at": "2026-09-17",
+  "review_due": "2026-12-17",
+  "status": "active",
+  "maturity_tier": "adapted",
+  "source": "Tencent/BrowserSkill v0.3.0",
+  "compatible_pkos_schema": ">=5.7.0",
+  "capability_id": "pkos.browser.automate"
+}

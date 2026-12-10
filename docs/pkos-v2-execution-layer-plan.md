@@ -91,7 +91,7 @@
 依赖：梯次 1.1 三个脚本完成 + 1.3 runner 完成。
 
 **操作**：
-1. 从 `D:\obsidian知识库` 选 5-10 篇真实条目（混合 polished/routed/exist/short 等状态）
+1. 从 `<VAULT_ROOT>` 选 5-10 篇真实条目（混合 polished/routed/exist/short 等状态）
 2. 跑 runner 全 169 用例 → 记录真实绿条
 3. 跑核心链 e2e：`intake.scan → ingest.extract → analysis.structure → polish.refine → router.decide → exit.html.render`
 4. 产出 `docs/pkos-v2-e2e-report.md`：每环节三态分布、门禁拦截记录、耗时对比 v0 实战

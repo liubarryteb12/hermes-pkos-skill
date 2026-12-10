@@ -379,7 +379,7 @@
     "pkos.router.decide",
     "pkos.weak_check.verify"
    ],
-   "consumes": "出口层成稿（当前仅 D:/00.AIagent/hermesagent/workspace/pkos-exports/article/<route-id>-article/；小说/漫画文案接入待裁定）+ 可选 13 的 qc-report.",
+   "consumes": "出口层成稿（当前仅 <OUTPUT_ROOT>/pkos-exports/article/<route-id>-article/；小说/漫画文案接入待裁定）+ 可选 13 的 qc-report.",
    "produces": "<route-id>-scorecard.json（pkos-scorecard:1，与成稿同目录落 workspace/pkos-exports/）+ telemetry 三事件"
   },
   {

@@ -87,4 +87,4 @@ outputs:
 
 # 上游完整性
 
-上游仓库克隆于 `D:/00.AIagent/SkillOpt`（完整训练循环/六 benchmark/WebUI/多后端都在那边）。本单元只覆盖论文核心循环的最小可运行子集；需要全量上游能力（多后端、alfworld、searchqa 完整 benchmark、SkillOpt-Sleep 夜间进化）时，直接在克隆目录跑上游 CLI（`pip install skillopt` 亦可），产物仍按 C-3 第 3 条治理。
+上游仓库克隆于 `<SKILLOPT_UPSTREAM>`（完整训练循环/六 benchmark/WebUI/多后端都在那边）。本单元只覆盖论文核心循环的最小可运行子集；需要全量上游能力（多后端、alfworld、searchqa 完整 benchmark、SkillOpt-Sleep 夜间进化）时，直接在克隆目录跑上游 CLI（`pip install skillopt` 亦可），产物仍按 C-3 第 3 条治理。

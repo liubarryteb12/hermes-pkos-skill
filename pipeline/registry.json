@@ -1,9 +1,36 @@
 {
   "schema": "pkos-pipeline:2",
-  "version": "5.7.2",
-  "pkos_semver": "5.7.2",
+  "version": "5.8.0",
+  "pkos_semver": "5.10.1",
   "updated_at": "2026-09-17",
   "changelog": [
+    {
+      "version": "5.10.1",
+      "date": "2026-09-29",
+      "changes": [
+        "13-pkos-wenzhang-skill 升 1.5.0→1.6.0（09-29 五题材批实战回灌，8 坑固化）：① references/style-rules.md 新增「九、写作期机械坑」——正文禁 `- ` 列表改编号 1.（lint 的 \\s 吃空行→段落与标题/列表黏连后被按合并长度判 L1/D2）、渲染器不支持 markdown 表格（| 渲染成裸竖线）、D2 段均是评分卡 E 维封顶因子（D2 WARN→E2 封顶 6→命门未过线→终审直接 REJECT；清单型选题天然段均低须并段拉回 ≥55）、并段后残留半角空格须正则清理并计数；② references/cover-spec.md 新增第三道「机器视觉核验」（VLM 直连网关通道做法 + 小字不得一律当幻觉）、「疑似印字/第三方商标直接换图」修正规则（旧图留档 _ops/*.superseded-* 的摆放理由）、「已入箱草稿换封面」五步（只覆盖 thumb_media_id、正文原样回传、微信写回归一化故须重跑回读）；③ 核心工序第 2 步补：上游素材路径含中文时 URL 必须百分号编码（裸 curl 打中文路径一律 404）。"
+      ]
+    },
+    {
+      "version": "5.10.0",
+      "date": "2026-09-20",
+      "type": "feature",
+      "summary": "新增 36-pkos-gzhreconcile（pkos.gzh.reconcile，stage=verify：公众号五源对账枢纽）。差异 D1–D8+DX 逐类修正动作，--apply 幂等回写两本账；标准 SSOT=contracts/gzh-reconcile-policy.md（新增）。配套：30-pkos-scorecard 升 v1.1.0（scorecard-policy:3——放行门槛 55→75「良好档」，新增 E2 阅读成本封顶因子，A/B 维判据显化），三层审核机制（初审 13 出稿 → 复审 lint → 终审 scorecard ≥良好）落契约。"
+    },
+    {
+      "version": "5.9.0",
+      "date": "2026-09-18",
+      "type": "feature",
+      "summary": "新增 35-pkos-promptmaster（pkos.prompt.engineer，stage=utility：跨工具提示词工程枢纽。内化自 nidhinjs/prompt-master v1.8.0 MIT，上游署名留 references/LICENSE-MIT）。能力：九维意图抽取 + 30+ 工具路由 + 13 模板静默选型 + 37 反模式诊断 + Memory Block 前装 + 凭据剥离 + 粘贴 prompt 注入防御；只产 prompt 文本不出图不执行不写库。分工：本体系生图题词归 31/32，出图执行归 25/26/27，35 管外部/通用工具 prompt 与任意 prompt 的诊断修复。新增 registry 1 条（units 36→37），unit-map 加 1 行，dispatch-catalog 加能力卡片，主 SKILL.md 加触发语，25/26/27/31/13 配合同步挂接。",
+      "breaking_changes": false
+    },
+    {
+      "version": "5.8.0",
+      "date": "2026-09-17",
+      "type": "feature",
+      "summary": "新增 34-pkos-browser-skill（pkos.browser.automate，stage=role：已登录浏览器自动化+人机接管。Tencent/BrowserSkill v0.3.0，bsk CLI 装于 ~/.local/bin/bsk.exe）。能力：表单填充/页面抓取/PR回归/部署页验证，遇 captcha/确认弹窗暂停等人接管后继续；与 opencli-browser-bridge（AI 对话驱动）互补、与 fingerprint-browser-automate（反爬绕过）互补。新增 registry 1 条（units 35→36），unit-map 加 1 行。",
+      "breaking_changes": false
+    },
     {
       "version": "5.7.2",
       "date": "2026-09-17",
@@ -499,7 +526,7 @@
       ],
       "task_endpoint_probe": "GET /v1/models 列出 3 model (deepseek-v4-flash / deepseek-v4-flash-vision-exp / hy3)；hy3 唯一含 hy3 关键词",
       "task_chat_verify": "POST /v1/chat/completions (max_tokens=500) 200 OK, content='2', reasoning_content='1+1=2', usage.reasoning_tokens=31",
-      "task_credentials": "D:\\00.AIagent\\deepseekharness\\.env (gitignored) 写 HUNYUAN_BASE_URL/HUNYUAN_API_KEY/HUNYUAN_DEFAULT_MODEL",
+      "task_credentials": "<LOCAL_HOME>\\deepseekharness\\.env (gitignored) 写 HUNYUAN_BASE_URL/HUNYUAN_API_KEY/HUNYUAN_DEFAULT_MODEL",
       "task_dsh_patch": "<LOCAL_HOME>\\.dsh\\profiles\\web\\cordis.patch.yml 加 hunyuan-direct insert (apiKeyEnv: HUNYUAN_API_KEY, baseURL: http://<LLM_GATEWAY_HOST>:1519/v1, model hy3)",
       "task_provider_aliases": {
         "hy3": {
@@ -744,7 +771,7 @@
       "version": 2.17,
       "date": "2026-08-27",
       "author": "host (e2e 真跑 + 实施发现)",
-      "summary": "梯次 2 真跑 e2e on D:\\obsidian知识库：5/5 PASS + 4 项实施发现（F1 status 非 PKOS 值 / F2 domain 99% 空 / F3 跨域边 0 / F4 fm 覆盖率 49%）+ 4 项实施修复（IF1 PyYAML / IF2 env_mocks 留 v2.2 / IF3 TEST_MAP 路径 / IF4 mojibake 教训）。报告落 docs/pkos-v2-e2e-report.md",
+      "summary": "梯次 2 真跑 e2e on <VAULT_ROOT>：5/5 PASS + 4 项实施发现（F1 status 非 PKOS 值 / F2 domain 99% 空 / F3 跨域边 0 / F4 fm 覆盖率 49%）+ 4 项实施修复（IF1 PyYAML / IF2 env_mocks 留 v2.2 / IF3 TEST_MAP 路径 / IF4 mojibake 教训）。报告落 docs/pkos-v2-e2e-report.md",
       "breaking_changes": false,
       "affected_units": [
         "pkos.maintenance.index",
@@ -1139,7 +1166,7 @@
       "version": "4.9.6",
       "date": "2026-09-01",
       "author": "hermes (群聊组建编制落地: 编制图谱22岗→team-roster.yaml 24 bot)",
-      "summary": "把 D:/00.AIagent/pkos/PKOS-编制图谱.html 的 22 岗编制落地为 contracts/team-roster.yaml（v1.1.0，24 bot）：①图谱 footer 承诺的 team-roster.yaml 与交接单模板此前不存在，本次补齐；②图谱对齐 v4.9.4 缺 09-01 新岗，补发布专员·publish（pkos.publish.draft）；③去味师·humanizer 从图谱合并行独立成岗（humanizer-zh 与 gzh-design 职责不同）；④每 bot 六要素=bot名/persona/capability/mission/not_do/deliverables/hands_to/critic/trigger；⑤含禁配表 merge_bans 与精简方案 scale_options(3/7/24)。新文件 templates/交接单模板.md（NOT_actions 自查+degraded 声明+Critic 验收栏）。DSH 已同步。群聊名：PKOS 合作工作室。",
+      "summary": "把 <PKOS_HOME>/PKOS-编制图谱.html 的 22 岗编制落地为 contracts/team-roster.yaml（v1.1.0，24 bot）：①图谱 footer 承诺的 team-roster.yaml 与交接单模板此前不存在，本次补齐；②图谱对齐 v4.9.4 缺 09-01 新岗，补发布专员·publish（pkos.publish.draft）；③去味师·humanizer 从图谱合并行独立成岗（humanizer-zh 与 gzh-design 职责不同）；④每 bot 六要素=bot名/persona/capability/mission/not_do/deliverables/hands_to/critic/trigger；⑤含禁配表 merge_bans 与精简方案 scale_options(3/7/24)。新文件 templates/交接单模板.md（NOT_actions 自查+degraded 声明+Critic 验收栏）。DSH 已同步。群聊名：PKOS 合作工作室。",
       "breaking_changes": false,
       "affected_units": [
         "contracts/team-roster.yaml(新)",
@@ -1840,7 +1867,7 @@
     {
       "id": "pkos.exit.wenzhang.compose",
       "capability_id": "pkos.exit.wenzhang.compose",
-      "version": "1.3.0",
+      "version": "1.6.0",
       "compatible_pkos_schema": ">=4.5.0",
       "role": "exit",
       "stage": 5,
@@ -2416,7 +2443,7 @@
         "decide_exit"
       ],
       "required": false,
-      "status": "registered",
+      "status": "deprecated",
       "sinks": [
         "image-output"
       ],
@@ -2435,7 +2462,9 @@
         "image_gen": {}
       },
       "failure_modes_declared": true,
-      "added_in_version": 3.2
+      "added_in_version": 3.2,
+      "superseded_by": "pkos.imageapiuse",
+      "supersede_reason": "imageapiuse 是超集（含 SenseNova 官方通道+batch M05+test_sensenova），09-20 全量审核裁定合并"
     },
     {
       "id": "pkos.skillopt.train",
@@ -2480,7 +2509,7 @@
       "added_in_version": "4.2.2",
       "provenance": {
         "upstream": "microsoft/SkillOpt (arXiv:2605.23904)",
-        "upstream_clone": "D:/00.AIagent/SkillOpt",
+        "upstream_clone": "<SKILLOPT_UPSTREAM>",
         "adaptation": "单文件微型循环 skillopt_mini.py；后端=PKOS 网关 OpenAI-compatible；benchmark=用户任务集子串判分；验证门语义完整保留",
         "companion": "AMAP-ML/SkillClaw（采集分发面）：Claw 收获/去重/分发 × 本单元定向训练，trained 产物入库仍走套件治理"
       }
@@ -2540,7 +2569,7 @@
     {
       "capability_id": "pkos.publish.draft",
       "name": "15-pkos-gzhpublish",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "stage": "publish",
       "entry": "15-pkos-gzhpublish/scripts/upload_weixin_draft.py",
       "summary": "发表枢纽：草稿箱同步唯一出口（upload→回填→add_draft→回读验证四项闭环）；跨线共享，各 exit 单元只调用不内含",
@@ -2599,7 +2628,7 @@
     {
       "capability_id": "pkos.scorecard.judge",
       "name": "30-pkos-scorecard",
-      "version": "1.0.0",
+      "version": "1.1.1",
       "stage": "verify",
       "entry": "30-pkos-scorecard/scripts/scorecard_calc.py",
       "summary": "文章/文案质量加权评分门（Quality Gate）：双通道判定（机械项脚本跑 + LLM 六维 A–F 锚点评分），权威聚合出总分/四级判定（及格/中等/良好/优秀）/verdict（PASS 才放行去 15-publish）",
@@ -2609,7 +2638,7 @@
       "origin": "2026-09-06 用户裁定独立单元（改评分离，不糅入 13-wenzhang）；方法整合自 Paper-WorkFlow quality-rubric / promptfoo llm-rubric / prometheus SCORE_RUBRIC_TEMPLATE / evaluation-rubrics methodology / rubrify / dingo",
       "role": "verify",
       "status": "registered",
-      "consumes": "出口层成稿（当前仅 D:/00.AIagent/hermesagent/workspace/pkos-exports/article/<route-id>-article/；小说/漫画文案接入待裁定）+ 可选 13 的 qc-report.json",
+      "consumes": "出口层成稿（当前仅 <OUTPUT_ROOT>/pkos-exports/article/<route-id>-article/；小说/漫画文案接入待裁定）+ 可选 13 的 qc-report.json",
       "produces": "<route-id>-scorecard.json（pkos-scorecard:1，与成稿同目录落 workspace/pkos-exports/）+ telemetry 三事件",
       "semantic_goal": "出口成稿六维加权评分门：双通道判定 → 总分/等级/verdict → PASS 才可发表；REVISION 进打分→修改→再打分回环（≤2轮，30出工序单+复判、13执行修改）；标准 SSOT=contracts/scorecard-policy.md (scorecard-policy:1)",
       "depends_on_capabilities": [
@@ -2694,6 +2723,109 @@
       "depends_on_capabilities": [],
       "semantic_goal": "套件版本推进时的代码智能产物重建（09-17 用户裁定准入）：读 registry.pkos_semver 解析 a.n.b 三段（a=大版本架构级 / n=小版本功能级 / b=分支更新号修补级），按触发门（a 变强制全量、n 变强制重建、b 变仅过期时重建）重建 code-review-graph 代码图与架构 wiki，并写版本谱系账本。让 agent 后续用图导航（architecture/communities/flows/query）代替全文读源码，节约 token。不改 SKILL.md 文本（归 23-pkos-skillopt）、不做 vault 内容体检（归 20-pkos-audit）、不推进版本号本身（调用 scripts/version_sync.py）。",
       "id": "pkos.versiongraph.maintain"
+    },
+    {
+      "id": "34-pkos-browser-skill",
+      "capability_id": "pkos.browser.automate",
+      "version": "1.0.0",
+      "compatible_pkos_schema": ">=5.7.0",
+      "role": "utility",
+      "stage": null,
+      "stage_label": "utility",
+      "consumes": "已登录 Chromium 浏览器 + bsk CLI",
+      "produces": "Agent Window 浏览器操作结果",
+      "semantic_goal": "已登录浏览器自动化（Tencent/BrowserSkill）：表单填充/页面抓取/验证测试，遇人机验证暂停等人接管",
+      "not_actions": [
+        "click",
+        "type",
+        "scroll"
+      ],
+      "required": false,
+      "status": "registered",
+      "replaces": [],
+      "test_suite": null,
+      "added_in_version": 5.7
+    },
+    {
+      "capability_id": "pkos.prompt.engineer",
+      "name": "35-pkos-promptmaster",
+      "version": "1.0.0",
+      "stage": "utility",
+      "entry": "（SKILL.md 流程）+ scripts/qa_check.py（--prompt 落盘前机械自检）",
+      "summary": "跨工具提示词工程枢纽：为任意 AI 工具（Gemini/Claude/GPT/Qwen/Cursor/Midjourney/SD/ComfyUI/Sora/视频/语音/3D/工作流/agent）写、修、改编可一次跑通的生产级 prompt——九维意图抽取、30+ 工具路由、13 模板静默选型、37 反模式诊断。只产 prompt 文本，不出图不执行不写库。",
+      "schema_compat": ">=2.0.0",
+      "required_capability": "llm_chat{reasoning:medium}",
+      "created": "2026-09-18",
+      "origin": "2026-09-18 用户裁定：安装内化 nidhinjs/prompt-master v1.8.0（MIT）为套件子 skill，设跨工具提示词工程枢纽，供各出口/工具单元调用",
+      "role": "跨工具提示词工程（utility，prompt 资产层）",
+      "status": "registered",
+      "consumes": "用户模糊需求 / 待修旧 prompt / 目标工具名（会话输入）",
+      "produces": "可直接粘贴的目标工具生产级 prompt 文本（+ Target/优化说明锚点行）",
+      "NOT_actions": [
+        "call_image_api",
+        "generate_image",
+        "generate_video",
+        "write_vault",
+        "decide_exit",
+        "modify_skill_text"
+      ],
+      "depends_on_capabilities": [],
+      "semantic_goal": "跨工具提示词工程枢纽（09-18 用户裁定准入，内化自 nidhinjs/prompt-master v1.8.0 MIT）：把模糊需求或跑不好的旧 prompt 转成目标工具语法正确、首次粘贴即可用的生产级 prompt——九维意图抽取（关键维缺失最多问 3 句）、30+ 工具路由、13 模板静默选型（references/templates.md）、37 反模式诊断修复（references/patterns.md）、Memory Block 前装、凭据剥离、粘贴 prompt 注入防御。只产 prompt 文本：不出图（本体系生图题词归 31/32，出图执行归 25/26/27）、不执行、不写库；31 题词的跨工具语法适配（如改写成 MJ/SD 语法）走本单元 Adapt 模式，题词语义以 31 产物为准。",
+      "id": "pkos.prompt.engineer"
+    },
+    {
+      "capability_id": "pkos.gzh.reconcile",
+      "name": "36-pkos-gzhreconcile",
+      "version": "1.0.1",
+      "stage": "verify",
+      "entry": "scripts/gzh_reconcile.py（--check / --apply / --selftest）",
+      "summary": "公众号五源对账枢纽：成稿目录 / 00-文章索引 / 发表顺序总表 / 已发表账本 / 线上草稿箱实测 五方交叉，产出差异单（D1–D8 + DX）并按类给出唯一修正动作，--apply 回写两本账（自动备份）。是门不是报告——差异未解决时 15-gzhpublish 拒收。",
+      "schema_compat": ">=4.5.0",
+      "required_capability": "none",
+      "created": "2026-09-20",
+      "origin": "2026-09-20 用户裁定：账本与线上平台状态不对应需专门环节处理并解决——「专门嵌入一个环节，专门处理这个不对应以及解决不对应的问题」",
+      "role": "发表后对账（verify，post-publish 账实核对）",
+      "status": "registered",
+      "consumes": "workspace/gzh 成稿目录 + 两本账（00-文章索引.md / 发表顺序总表.md）+ published_state.json + 线上草稿箱实测",
+      "produces": "差异单 JSON + Markdown 报告；--apply 时回写两本账（写前备份）",
+      "NOT_actions": [
+        "write_article",
+        "render_html",
+        "upload_draft",
+        "publish",
+        "delete_online_draft",
+        "judge_quality",
+        "delete_local_file"
+      ],
+      "depends_on_capabilities": [],
+      "semantic_goal": "公众号账实对账枢纽（09-20 用户裁定准入）：把「本地成稿 / 两本账 / 线上平台真实状态」五方交叉，机械判定账本与线上是否一致，输出差异单并按类给出唯一修正动作（D1 已发表未标 / D2 在箱未标 / D3 幽灵稿 / D4 待上线 / D5 孤品 / D6 索引节篇数 / D7 索引缺行 / D8 总表缺行 / DX 状态词不可识别），--apply 幂等回写两本账。**只对账不改稿不发布不删除**：文章质量归 30-scorecard，写文归 13-wenzhang，上传归 15-gzhpublish；线上幽灵稿只标记不删、本地孤品只标记不删。标准 SSOT=contracts/gzh-reconcile-policy.md。",
+      "id": "pkos.gzh.reconcile"
+    },
+    {
+      "id": "27-pkos-imageapiuse",
+      "capability_id": "pkos.imageapiuse",
+      "version": "1.0.0",
+      "compatible_pkos_schema": ">=5.10.0",
+      "role": "utility",
+      "stage": "utility",
+      "stage_label": "utility",
+      "consumes": "image_gen 请求（prompt/size/quality/background）",
+      "produces": "PNG 图片 + manifest（落 workspace/sensenova-images/ 或 _PKOS/outputs/image/）",
+      "semantic_goal": "出图 API 原子单元：gptimage2（网关）+ SenseNova（官方通道），消费 prompt 生成图片并落盘",
+      "not_actions": [
+        "compose_ppt",
+        "render_html",
+        "create_comic",
+        "polish",
+        "modify_source",
+        "decide_exit"
+      ],
+      "required": false,
+      "status": "registered",
+      "replaces": [],
+      "test_suite": "tests/test_generate.py + tests/test_sensenova.py",
+      "added_in_version": "5.10",
+      "dir": "27-pkos-imageapiuse"
     }
   ],
   "infra_non_units": [

@@ -1,7 +1,7 @@
 {
   "name": "567-personal-knowledgedatabase",
   "product": "personal-knowledge-os",
-  "version": "5.7.2",
+  "version": "5.10.1",
   "release_date": "2026-09-04",
   "description": "个人知识库操作系统：从收集、理解、净化到多出口产出的完整流水线",
   "schema": {
@@ -52,6 +52,10 @@
     {
       "id": "21-pkos-meta",
       "role": "元治理（非触发式）：meta_gate 门禁 + 外部接入 SOP"
+    },
+    {
+      "id": "36-pkos-gzhreconcile",
+      "role": "对账枢纽：公众号账本↔线上平台状态五源对账与归零"
     }
   ],
   "external_dependencies": [

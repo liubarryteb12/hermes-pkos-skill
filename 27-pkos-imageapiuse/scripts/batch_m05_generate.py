@@ -23,7 +23,8 @@ from client import load_config, call_generate  # noqa: E402
 
 # ── 路径 ─────────────────────────────────────────────────────────────────────
 _ROOT = Path(__file__).resolve().parent.parent.parent
-_PROMPTS_DIR = Path("D:/00.AIagent/hermesagent/workspace/modelscope-prompts")
+# 题词库目录本机相关，走环境变量 PKOS_PROMPTS_DIR；未设则跳过（只提示不崩）
+_PROMPTS_DIR = Path(os.environ.get("PKOS_PROMPTS_DIR", "")) if os.environ.get("PKOS_PROMPTS_DIR") else None
 OUTPUT_ROOT = _ROOT / "workspace" / "sensenova-images"
 
 SUBSET_MAP = {
@@ -90,6 +91,9 @@ def generate_for_subset(
 ) -> list[dict]:
     """对单个子系列生成指定数量的图。"""
     filename = SUBSET_MAP[subset]
+    if _PROMPTS_DIR is None:
+        print("  [SKIP] 未设 PKOS_PROMPTS_DIR（题词库目录），批量出图跳过", file=sys.stderr)
+        return []
     filepath = _PROMPTS_DIR / filename
     if not filepath.exists():
         print(f"  [SKIP] {filename} 不存在于 {filepath}", file=sys.stderr)

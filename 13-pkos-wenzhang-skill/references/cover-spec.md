@@ -53,8 +53,27 @@
 - 打开 `-thumb.jpg`：2 秒内能读懂？
 - 主标题是第一视觉？留白够？四边有安全边距？
 
+**第三道 机器视觉核验（VLM；替代不了肉眼，但能把缺陷规模化扫出来）**：把图 base64 直连视觉模型，问固定三行——`画面=` / `文字=` / `契合=`；**同一问题至少问 2 个模型**（单模型会幻觉）。
+
+- **通道**：`vision_analyze` 的辅助视觉模型可能整条渠道不可用（实测 `sensenova-6.8-flash-lite` 报 503 `No available channel`）——**别据此判定「本机没有视觉能力」**。直连网关 `POST /v1/chat/completions`，body 里 `image_url` 用 `data:image/jpeg;base64,<...>` 即可，网关侧多数模型（gpt-5.6-* / qwen3.8-flash / agnes-3.0-flash / mimo-v2.6-flash 等）都能吃图。
+- **小字必须当回事，不能一律当幻觉处理**：三模型读数互不相同（甲读「お会計／円」、乙读「RECEIPT／オリーブ」、丙读「无」）确实是幻觉签名，但**「可能真有印字 / 第三方商标」在封面上的代价不可接受**——按下面「修正」里的换图规则处理，不做「概率上没事」的赌。
+
 **修正**：局部问题定向编辑（写明「仅把 X 移到中央方形区内，其余全部不变」），不整张重做。同一段文字连续两次生不对：①压短再试 → ②生成无字底图+预留标题区，文字层交给可编辑方案 → ③**绝不把有错字的图当成品交付**。
+
+**疑似出现文字 / 第三方商标 / 品牌名 → 直接换图，不要赌**（哪怕模型之间读数不一致、哪怕只是模糊小字）。做法：场景改造成**无字道具**（碗 / 杯 / 陶壶 / 叠石 / 绿植这类不含印刷面的物件），negative_prompt 加严 `receipt, bill, invoice, brand name, japanese characters, chinese characters, currency symbol, price tag`；重出后**重跑三道检查**。旧图**不删**，改名留档到 `_ops/`（如 `cover_<编码>.superseded-<时间戳>.jpg`）——放 `_ops/` 而不是 `covers/`，它就不会进库级 md5 扫描、也不会被后续批次误取用。
 
 ## 交付
 
 落 `_PKOS/_Export/article/<RT>-article/`：`cover-01.png`（+预览三件），同名已存在用 `-v2`，**不得静默覆盖**。manifest 记 `cover: {file, ratio, safe_zone, strategy, core_phrase}`。不自动加用户未要求的账号名/水印/二维码；不捏造功效背书；金融医疗主题不把免责声明塞封面（提醒补进正文）。
+
+## 已入箱草稿换封面（发布前修订）
+
+封面入箱后才发现问题要改，**只改本地文件没用**——草稿挂的是上传后拿到的 `thumb_media_id`。步骤：
+
+1. `list_drafts(token, offset, count=10, no_content=0)` 按**标题前缀**定位草稿（导入器会给标题加 `NN-NN-NN·` 前缀），取完整 article 对象；
+2. `upload_permanent_image(token, <新封面路径>)` → 新 `thumb_media_id`；
+3. **只覆盖 `thumb_media_id`，`content` 原样回传**（正文已验证过，重传只增加风险），调 `update_draft(token, draft_media_id, index, art)`；
+4. 回读比对新 `thumb_media_id` 是否一致；
+5. **微信写回会归一化正文**（实测 14241 → 13991 字符），所以改完**必须重跑正文回读核验**（署名 / 纯文本长度 / 源文 10-gram 覆盖率），确认是标记剥离而非内容丢失；同时复查全箱 `thumb_media_id` 唯一性。
+
+先例：`workspace/gzh/_ops/_tools/update_06_covers.py`；2026-09-29 批 `workspace/gzh/_ops/update_cover_051102.py`（带 `--apply` 开关，默认 dry-run）。

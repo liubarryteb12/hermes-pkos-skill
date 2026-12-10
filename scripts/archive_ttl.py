@@ -45,24 +45,32 @@ DEFAULT_TTL_DAYS = {
     "_rollback": 60,   # 回滚件
 }
 
-# 受管归档根（本机部署现状）
+# 受管归档根（换机器用环境变量覆盖；未设的可选项自动跳过）
+#   PKOS_WORKSPACE       → <ws>/_trash
+#   PKOS_HOME            → <home>/_backup, <home>/_rollback
+#   PKOS_ARCHIVE_ROOTS   → 整表覆盖（os.pathsep 分隔）
+def _env_roots(name: str) -> list[str]:
+    return [x for x in os.environ.get(name, "").split(os.pathsep) if x.strip()]
+
+
+def _join(roots: list[str], *parts: str) -> list[str]:
+    return [str(Path(x).joinpath(*parts)) for x in roots]
+
+
 ARCHIVE_ROOTS = [
-    r"D:/00.AIagent/hermesagent/_trash",
-    r"<PKOS_SKILL_ROOT>/_trash",
-    r"D:/00.AIagent/pkos/_backup",
-    r"D:/00.AIagent/pkos/_rollback",
+    *_join(_env_roots("PKOS_WORKSPACE"), "_trash"),
+    str(Path(__file__).resolve().parents[1] / "_trash"),
+    *_join(_env_roots("PKOS_HOME"), "_backup"),
+    *_join(_env_roots("PKOS_HOME"), "_rollback"),
 ]
 
-# 活体引用扫描范围（条目名在此范围内出现即视为仍被引用 → 不删）
-# 环境覆盖（测试/换机器用）：PKOS_ARCHIVE_ROOTS 用 os.pathsep 分隔
 if os.environ.get("PKOS_ARCHIVE_ROOTS"):
-    ARCHIVE_ROOTS = [x for x in os.environ["PKOS_ARCHIVE_ROOTS"].split(os.pathsep) if x]
+    ARCHIVE_ROOTS = _env_roots("PKOS_ARCHIVE_ROOTS")
 
 LIVE_SCAN_ROOTS = [
-    r"D:/00.AIagent/pkos/skills/personal-knowledge-os",
-    r"<PKOS_SKILL_ROOT>",
-    r"<HERMES_APPDATA>/scripts",
-    r"D:/00.AIagent/hermesagent/cn_debug",
+    *_join(_env_roots("PKOS_HOME"), "skills", "personal-knowledge-os"),
+    str(Path(__file__).resolve().parents[1]),
+    *_join(_env_roots("PKOS_WORKSPACE"), "cn_debug"),
 ]
 SCAN_SKIP_PARTS = {"_trash", "_backup", "_rollback", "__pycache__", ".git",
                    "node_modules", "_PKOS"}

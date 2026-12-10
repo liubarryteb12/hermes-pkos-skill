@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -15,6 +16,15 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 MOD = ROOT / "contracts" / "validate_entry.py"
 SAMPLES = HERE / "samples"
+
+# Windows 控制台默认 GBK：本文件与子测试脚本都会打印 ✓/✗ 和中文，
+# 不显式切 UTF-8 会在 GBK 终端下 UnicodeEncodeError，且子进程 stdout 解码失败。
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+    except (AttributeError, OSError):
+        pass
+_SUBPROC_ENV = {**os.environ, "PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8"}
 
 spec = importlib.util.spec_from_file_location("validate_entry", MOD)
 ve = importlib.util.module_from_spec(spec)
@@ -159,16 +169,19 @@ check("人读模式可用", rc == 0 and "== " in out, out[:200])
 # 单元注册完整性（registry↔目录↔SKILL.md↔manifest 四方对齐）
 import subprocess as _sp
 _r = _sp.run([sys.executable, str(ROOT / "tests" / "test_unit_registry.py")],
-             capture_output=True, text=True, timeout=60, encoding="utf-8", errors="replace")
+             capture_output=True, text=True, timeout=60, encoding="utf-8", errors="replace",
+              env=_SUBPROC_ENV)
 check("单元注册完整性（32 单元四方对齐）", _r.returncode == 0,
       (_r.stdout + _r.stderr).strip().splitlines()[-1] if (_r.stdout + _r.stderr).strip() else "FAIL")
 
 # handoff_gate 四命令回归（09-08）
 _rh = _sp.run([sys.executable, str(ROOT / "tests" / "test_handoff_gate.py")],
-              capture_output=True, text=True, timeout=60, encoding="utf-8", errors="replace")
+              capture_output=True, text=True, timeout=60, encoding="utf-8", errors="replace",
+              env=_SUBPROC_ENV)
 # qa_check 钩子回归（6 纯提示词单元，09-09 智力脱钩补强）
 _rq = _sp.run([sys.executable, str(ROOT / "tests" / "test_qa_hooks.py")],
-              capture_output=True, text=True, timeout=60, encoding="utf-8", errors="replace")
+              capture_output=True, text=True, timeout=60, encoding="utf-8", errors="replace",
+              env=_SUBPROC_ENV)
 check("qa_check 钩子回归（6 单元 12 用例）", _rq.returncode == 0,
       (_rq.stdout + _rq.stderr).strip().splitlines()[-1] if (_rq.stdout + _rq.stderr).strip() else "FAIL")
 
@@ -178,21 +191,24 @@ check("handoff_gate 四命令回归", _rh.returncode == 0,
 # classifier 规则引擎回归（09-12 智力脱钩：域分类不依赖模型智力）
 _cls = ROOT / "03-pkos-ingest" / "tests" / "test_classifier.py"
 _rc = _sp.run([sys.executable, str(_cls)],
-              capture_output=True, text=True, timeout=120, encoding="utf-8", errors="replace")
+              capture_output=True, text=True, timeout=120, encoding="utf-8", errors="replace",
+              env=_SUBPROC_ENV)
 check("classifier 域分类回归（12 用例）", _rc.returncode == 0,
       (_rc.stdout + _rc.stderr).strip().splitlines()[-1] if (_rc.stdout + _rc.stderr).strip() else "FAIL")
 
 # inbox_digest 端到端回归（原子写 + 分类器集成 + 低置信度单列）
 _dig = ROOT / "03-pkos-ingest" / "tests" / "test_inbox_digest.py"
 _rd = _sp.run([sys.executable, str(_dig)],
-              capture_output=True, text=True, timeout=120, encoding="utf-8", errors="replace")
+              capture_output=True, text=True, timeout=120, encoding="utf-8", errors="replace",
+              env=_SUBPROC_ENV)
 check("inbox_digest 端到端回归（10 用例）", _rd.returncode == 0,
       (_rd.stdout + _rd.stderr).strip().splitlines()[-1] if (_rd.stdout + _rd.stderr).strip() else "FAIL")
 
 # lint 新规则回归（09-17 收口：title-recover / domain-normalize）
 _lr = ROOT / "17-pkos-audit-lint" / "tests" / "test_lint_rules.py"
 _rlr = _sp.run([sys.executable, str(_lr)],
-               capture_output=True, text=True, timeout=180, encoding="utf-8", errors="replace")
+               capture_output=True, text=True, timeout=180, encoding="utf-8", errors="replace",
+              env=_SUBPROC_ENV)
 check("lint 新规则回归 title-recover/domain-normalize（26 用例）", _rlr.returncode == 0,
       (_rlr.stdout + _rlr.stderr).strip().splitlines()[-1] if (_rlr.stdout + _rlr.stderr).strip() else "FAIL")
 

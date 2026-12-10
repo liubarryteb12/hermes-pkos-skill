@@ -8,7 +8,7 @@ description: 公众号文章出口（exit=article）：消费 RT-* 路由单 + P
 ```yaml
 capability_id: "pkos.exit.wenzhang.compose"
 required_capability: "llm_chat{reasoning:high,context:large}"
-version: "1.3.0"
+version: "1.6.0"
 compatible_pkos_schema: ">=4.5.0"
 stage: exit
 stage_subindex: 5e
@@ -80,7 +80,7 @@ outputs:
   primary:
     type: Artifact
     schema: "pkos-wenzhang-article:1"
-    path: "D:/00.AIagent/hermesagent/workspace/pkos-exports/article/<route-id>-article/"  # 2026-09-06 用户裁定：产物终落 workspace，_Export 仅中转
+    path: "<OUTPUT_ROOT>/pkos-exports/article/<route-id>-article/"  # 2026-09-06 用户裁定：产物终落 workspace，_Export 仅中转
     shape:
       files:
         - "<route-id>-article.md"    # 成稿（front matter 含 route_id/derived_from/writing_mode/voice_profile）
@@ -189,7 +189,7 @@ replaces: []
 # 核心工序（v1.0）
 
 1. **读路由单** → 校验 exit=article + conversion_type=公众号文章 + 源 status=polished；
-2. **读源 POL-*** → 提取 fact_core_hash（断言源未变）+ 正文 + front matter 信号（tags/conversion_type/受众）+ **素材来源分类**（按 [references/source-classification.md](references/source-classification.md) 判定：用户原创 / 转载 / 数据挖掘 / 官方整理；转载强制切 ⑦ resource-curate 模式）；
+2. **读源 POL-*** → 提取 fact_core_hash（断言源未变）+ 正文 + front matter 信号（tags/conversion_type/受众）+ **素材来源分类**（按 [references/source-classification.md](references/source-classification.md) 判定：用户原创 / 转载 / 数据挖掘 / 官方整理；转载强制切 ⑦ resource-curate 模式）；**素材来自 GitHub / 网页且路径含中文时，URL 必须百分号编码**——裸 `curl` 打中文路径一律 404，看着像「文件不存在」，实为请求被拒；
 3. **诊断定路**（writing_mode=auto 时）→ 按下表路由；interactive 强度先给一句话诊断结论请用户确认：
 
    | 作者手上有什么 | 走哪条 |
@@ -203,10 +203,10 @@ replaces: []
    | 素材为他人原创/剪藏（type=clipping 或 source 非自有） | ⑦ resource-curate 资源策展式（见 [references/source-classification.md](references/source-classification.md)） |
 
 4. **按写法执行** → 流程细节全部从 [references/method-templates.md](references/method-templates.md) 取，不凭记忆；
-5. **确认文风** → `options.voice_profile` 指向的档案存在则读取为**硬约束**（冲突时档案优先）；未指定时自动探测 `_PKOS/assets/my-voice.md`（本库已建，5鹿7 矩阵文风，提炼自 60 篇验收文案），命中则默认启用 `length_target=matrix`；档案内 ` ```json voice-overrides ` 块是 lint 的机器阈值源（para_cap/dash_max/length_ranges/cta_required，档案即配置）；均无则按 [references/style-rules.md](references/style-rules.md) 通用规则；
+5. **确认文风** → `options.voice_profile` 指向的档案存在则读取为**硬约束**（冲突时档案优先）；未指定时自动探测 `_PKOS/assets/my-voice.md`（**v3：提炼自知识库收藏好文**——`_X帖子收藏` 123 篇审美投票 +《活人感》定义书；活人感三律置顶、节奏随篇幅分档），命中则默认启用 `length_target=matrix`；档案内 ` ```json voice-overrides ` 块是 lint 的机器阈值源（para_cap/dash_max/length_ranges/cta_required + D 系列 5 键 + 分档键，档案即配置）；均无则按 [references/style-rules.md](references/style-rules.md) 通用规则；
 6. **成稿写作** → 遵守 style-rules 五个公众号特有约束 + 三种骨架一篇只用一种 + 大纲式必须带字数配额；
 7. **标题矩阵** → 按 [references/title-methods.md](references/title-methods.md)：内容简报 → ≥6 种方法候选 → 评分/风险 → Top5 角色 → A/B 建议；
-8. **机器质检** → `python scripts/article_tools.py lint <article.md> --voice <档案路径> --json <qc-report.json>`（voice 阈值覆盖通用值）；fails>0 定点修改后重跑（≤2 轮，P-05）；
+8. **机器质检** → `python scripts/article_tools.py lint <article.md> --voice <档案路径> --json <qc-report.json>`（voice 阈值覆盖通用值）；含 D 系列（密度/节奏/长篇分块）与 **P 抽检**（动态读 06-pkos-polish rules-zh R1-R20 词表，命中→按对应条目改写）；fails>0 定点修改后重跑（≤2 轮，P-05）；
 9. **弱审核** → 调 pkos.weak_check.verify（成稿 vs POL：实体/数字一致，事实未删未增）；
 10. **写 Manifest** → 含 writing_mode/word_count/qc/pending_fill_count/degraded；
 11. **归档** → `_PKOS/_Export/article/<route-id>-article/`；
@@ -225,6 +225,45 @@ replaces: []
 - 素材里观点超过 4 个且 length_target=short → 主动建议改 long 或拆篇，不硬塞。
 - **素材来源分类铁律（09-11 用户裁定）**：写任何文章前必须按 [references/source-classification.md](references/source-classification.md) 判定素材来源类型。转载内容（type=clipping 或 source 非自有）**禁止以"我"为主体声称原创**（"我做了/我有/我买了"），必须切换到 ⑦ resource-curate 模式（策展者视角："我发现/我挖掘到了"）+ 标注出处 + 增补独立价值。违反 = lint FAIL + 交付时标记风险。
 
+# 三层审核（09-20 用户裁定）
+
+成稿不是「写完就交」，必须过三层门，各有其职、不重叠：
+
+| 层 | 归属 | 管什么 | 门 |
+|---|---|---|---|
+| **初审** | 本单元（13） | 从库内素材产出初稿 | 初稿存在 + 素材来源分类合规（见上「素材来源分类铁律」） |
+| **复审** | 本单元 `scripts/article_tools.py lint` | **字数 / 结构 / 承接 / 密度**（机械，不含质量判断） | FAIL 数 = 0 |
+| **终审** | 30-pkos-scorecard（pkos.scorecard.judge v1.1.0） | **立意 / 吸引力 / 阅读成本** 三维 + 深度优化回环 | **总分 ≥75（良好档）** 才 PASS；55–74 REVISION；<55 REJECT |
+
+**为什么分三层**：复审管「合不合规」（可机械判定），终审管「好不好」（需锚点评判）。把质量判断塞进 lint 会让机械规则承担语义判断，把合规检查塞进 scorecard 会让 LLM 重做机器已做的事——两者都是职责糅杂（用户 09-01 立规「禁止把一个领域的能力糅杂进另一个单元」）。
+
+**终审三维 ↔ 六维锚点映射**（用户原话三方面）：
+1. **立意** → A 维第一测量面（无独到立意 A ≤5，标题再好也不救）
+2. **吸引力** → A + B（B 是命门；前三段必须显式给出「继续读的理由」，否则 B ≤4）
+3. **表达成本 / 信息密度 / 节约阅读时间** → E2 阅读成本封顶因子（有效信息量÷字数、套话/复读段占比 >0.20 → E 封顶 6 → 因 E 是命门直接 REJECT）
+
+**「优秀就不用了」**：优秀（≥85）不设额外门槛、不做区别对待——良好区间即放行。
+
+## 复审/终审的接线口（09-20）
+
+**复审调用口径（务必注意文风档案）**：`lint` 默认自动加载套件文风档案 `_PKOS/assets/my-voice.md` 的阈值（档案即配置）。
+
+- 档案 `para_cap:130`，不加载就退回硬编码 **90** → 按档案写的正文会**全量假 L1 FAIL**。09-20 门禁一接上就 76/76 全拒，根因即此。
+- **显式 `--length` 优先**于档案 `default_length`（旧逻辑拿 `length=="long"` 当"未指定"哨兵，导致显式 `--length long` 被 `default_length:matrix` 顶掉，长文被按 600-1100 区间判超长）。长文用 `--length long`（1200-4000）。
+- `--no-voice` 可强制走通用规则（跨档案校验用）。
+
+```bash
+python scripts/article_tools.py lint "<文章目录>/文案.md" --length long   # 档案自动加载
+```
+
+**终审卡片路径约定**（导入门禁按此查找）：
+
+```
+<工作区>/article-quality-scoring/scorecards/<文章编码>-scorecard.json
+```
+
+先 `scorecard_calc.py --template <编码>` 起骨架，裁判填 `score` + `evidence`（evidence 必须引用正文具体位置或原句），再 `--judge` 定稿。**空骨架/缺 evidence 必被判 ambiguous 拒聚合**——空卡片混不过门禁。
+
 # 与下游/外部 Skill 的配合
 
 | 场景 | 转到 |
@@ -233,15 +272,24 @@ replaces: []
 | 成稿前就要标题候选（还在选题阶段） | 上游 28-pkos-topic（pkos.topic.generate，pre-exit 前端）：6 条跨公式候选 / 4 方向选题；本单元标题矩阵只在成稿段收口（互补分工，structure-audit 2.5，2026-09-05） |
 | 选题单带 style_hint（文案风格建议） | 消费本单元 `references/voice-styles.md` 风格模板注册库（voice-styles:1：保姆级教程/亲测复盘/横评选型/热点快评，七字段规范）；**my-voice 个人档案永远优先**——风格模板只补结构骨架，句式/节奏/词汇以 my-voice 为准，voice-overrides lint 阈值单一来源不变（v2.0 用户裁定：文案出口统一本单元，风格可不同） |
 | 成稿要发布审核 | 用户 gzh 审核流程（audit_gzh.py v4，workspace 外部工具） |
-| 成稿发表前质量判定 | 下游 30-pkos-scorecard（pkos.scorecard.judge，2026-09-06 准入）：六维加权评分门，verdict=PASS 才可进 15-pkos-gzhpublish；**改评分离——本单元不持有评分标准（SSOT=contracts/scorecard-policy.md），30 不改正文**；REVISION 按 revision_hint 改稿，REJECT 重写 |
+| 成稿发表前质量判定（**终审**） | 下游 30-pkos-scorecard（pkos.scorecard.judge **v1.1.0**，2026-09-06 准入 / **09-20 升门槛**）：六维加权评分门，**总分 ≥75（良好档）才 verdict=PASS**，才可进 15-pkos-gzhpublish；**改评分离——本单元不持有评分标准（SSOT=contracts/scorecard-policy.md），30 不改正文**；REVISION 按 revision_hint 改稿，REJECT 重写 |
+| 导入草稿箱前后账实对不上（幽灵稿/账本漂移） | 下游 36-pkos-gzhreconcile（pkos.gzh.reconcile，2026-09-20 准入）：五源对账枢纽，导入前 `--check` 当门、导入后 `--apply` 归零；**只对账不改稿** |
 | 同一素材要网页版 | 另出 RT（exit=html，dual_exit） |
 | 素材观点太多要漫画化/小说化 | 另出 RT（exit=comic / novel） |
+| 给外部写作工具（Cursor/GPT/Claude 等）产「写文章的 prompt」或修旧 prompt | 35-pkos-promptmaster（pkos.prompt.engineer，2026-09-18 准入）：只产 prompt 文本，成稿仍回本单元 |
 
 # 兜底（v0 锁死）
 
 LLM 渠道不可用时：交付**大纲骨架**（分节+字数配额）+ manifest.degraded=true + 缺项说明（缺项写在 manifest 里，**不写进正文**）。**宁要无文的完整骨架，不要临场编造的半成品。**
 
 # 变更记录
+
+- **1.6.0（2026-09-29 五题材批实战回灌）**：把该批踩到的 8 个坑固化进规则，全部是工具链硬机制（文章本身没毛病也会挂）——① `references/style-rules.md` 新增「九、写作期机械坑」四条：正文禁 `- ` 列表改编号（lint 的 `\s` 会吃掉空行，段落与标题/列表黏连后被按合并长度判 L1/D2）、渲染器不支持 markdown 表格（`|` 渲染成裸竖线）、D2 段均是评分卡 E 维封顶因子（D2 WARN → E2 封顶 6 → 命门未过线 → 终审直接 REJECT；清单型选题天然段均低，需并段拉回 ≥55）、并段后残留半角空格须正则清理并计数。② `references/cover-spec.md` 新增第三道「机器视觉核验」（VLM 直连网关的通道做法 + 小字不得一律当幻觉）、「疑似印字/第三方商标直接换图」修正规则（含旧图留档 `_ops/*.superseded-*` 的摆放理由）、「已入箱草稿换封面」五步（只覆盖 `thumb_media_id`、正文原样回传、微信写回归一化故须重跑回读）。③ 核心工序第 2 步补：上游素材路径含中文时 URL 必须百分号编码（裸 curl 打中文路径一律 404，看着像文件不存在）。
+- **1.5.0（09-20 接线修复）**：lint 口径两处真 bug——①未显式 `--voice` 时**自动加载**套件文风档案 `_PKOS/assets/my-voice.md` 的阈值（档案即配置）；不加载会让 `para_cap` 退回硬编码 90，而正文按档案 130 写 → **全量假 L1 FAIL**（09-20 导入门禁接上一跑 76/76 全拒，根因即此），新增 `--no-voice` 强制通用规则。②**显式 `--length` 优先**于档案 `default_length`（旧逻辑拿 `length=="long"` 当「未指定」哨兵，导致显式 `--length long` 被 `default_length:matrix` 顶掉，长文被按 600-1100 区间判超长）。lint 报告新增 `voice` 字段标明实际生效档案；SKILL.md 新增「复审/终审的接线口」节。
+- **1.4.0（09-20 用户裁定）**：lint 新增 **W7 身份式收尾检测**（FAIL 级）。正则匹配结尾最后 3 段出现"我是XXX，一个..."类自我介绍结构。触发：结尾不得是作者身份/人设标签的自我介绍，必须是行动指令或判断收束。配套：style-rules 第5条约束新增禁止说明；method-templates 大纲模板第六节增加禁止项提示；rules-zh 新增 R41 规则（触发词表+before/after 示例+背后意图）。
+
+- 2026-09-17 v2.2：my-voice **v3 重提炼**（样本=知识库收藏好文 123 篇+《活人感》，活人感三律置顶、节奏分档 mono_ratio_max_<mode>）；lint 新增 **D6 长篇意群分块**（>3500 字 ≥5 节、单节 ≤1500 字）与 **P 抽检**（动态读 06-polish rules-zh R1-R20 词表）；修 D5 失明（H2 分割须在 clean 前原文）；style-rules 新增长文规则节。D/E 两项落地。
+
 - **1.3.0（09-11 用户裁定）**：新增素材来源分类机制——⑦ resource-curate 资源策展式写法（转载内容专用）；新增 references/source-classification.md（四类型判定 + 口吻转换 + 出处标注 + 独立价值要求 + 二创区分 + 写作方案映射）；核心工序第 2 步增加素材来源分类，第 3 步诊断定路表增加 resource-curate 路由；红线增加素材来源分类铁律。
 - **1.2.0（09-09 用户裁定）**：输入契约新增 `inherit_images`（auto|never|force，默认 auto）——AI 自判原文配图是否提升出稿质量（佐证性内容继承/装饰性弃），判定留痕 decision_note；manifest 新增 `inherited_images` 字段。
 

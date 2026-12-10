@@ -11,7 +11,8 @@ UNIT = {"05": ("05-pkos-analysis", "--analysis"),
         "18": ("18-pkos-fanout-concept", "--fanout"),
         "29": ("29-pkos-trend", "--digest"),
         "31": ("31-pkos-imageprompt", "--pack"),
-    "32": ("32-pkos-suitegen", "--pack")}
+    "32": ("32-pkos-suitegen", "--pack"),
+    "35": ("35-pkos-promptmaster", "--prompt")}
 GOOD = json.loads(Path(__file__).with_name("qa_hook_fixtures.json").read_text(encoding="utf-8-sig"))["good"]
 BAD = json.loads(Path(__file__).with_name("qa_hook_fixtures.json").read_text(encoding="utf-8-sig"))["bad"]
 
@@ -31,6 +32,6 @@ for k, (unit, arg) in UNIT.items():
         if ok != expect_ok:
             failures.append(f"{unit}[{tag}]: 期望 {'pass' if expect_ok else 'fail'} 实得 rc={r.returncode} {r.stdout[:120]}")
 
-print(f"qa_check 钩子回归: {14 - len(failures)}/14 通过, 失败 {len(failures)}")
+print(f"qa_check 钩子回归: {16 - len(failures)}/16 通过, 失败 {len(failures)}")
 for f in failures: print("  FAIL", f)
 sys.exit(1 if failures else 0)

@@ -17,11 +17,11 @@ from pathlib import Path
 SKILL_ROOT = Path(__file__).resolve().parents[1]
 CONFIG_PATH = Path(os.environ.get("PKOS_CONFIG") or (SKILL_ROOT / "config.json"))
 
-# 内置默认 = 本机部署现状(未初始化时的兼容回退,不视为错误)
+# 内置默认 = 未初始化时的兜底（可被环境变量覆盖；发布仓不写死任何本机绝对路径）
 _DEFAULTS = {
-    "vault": r"D:/obsidian知识库/obsidian知识库",
-    "workspace": r"D:/00.AIagent/hermesagent/workspace",   # 产出总根(output_root)
-    "inboxes": [r"D:/obsidian知识库/obsidian知识库/_PKOS/INBOX"],
+    "vault": os.environ.get("PKOS_DEFAULT_VAULT", str(Path.home() / "pkos-vault")),
+    "workspace": os.environ.get("PKOS_DEFAULT_WORKSPACE", str(Path.home() / "pkos-workspace")),
+    "inboxes": [str(Path(os.environ.get("PKOS_DEFAULT_VAULT", str(Path.home() / "pkos-vault"))) / "_PKOS" / "INBOX")],
 }
 
 

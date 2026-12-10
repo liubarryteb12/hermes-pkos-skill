@@ -17,6 +17,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import subprocess
 import sys
@@ -24,11 +25,14 @@ import time
 from pathlib import Path
 
 SKILL_ROOT = Path(__file__).resolve().parents[1]
-MAIN_REPO = Path(r"D:\00.AIagent\pkos\skills\personal-knowledge-os")
+# 双包部署路径本机相关，走环境变量；未设则跳过对应检查（本机未部署双包属合法）
+_main_env = os.environ.get("PKOS_MAIN_REPO", "")
+MAIN_REPO = Path(_main_env) if _main_env else None
 REGISTRY = SKILL_ROOT / "pipeline" / "registry.json"
 
 EXPECT_UNITS = 29  # 清理后 29 唯一单元
-EXPECT_ALIAS = 1  # 2026-09-05: pkos.gemini.video 实测转正解除 deprecated，仅剩 00-pkos-init
+EXPECT_ALIAS = 2  # 00-pkos-init（历史壳，superseded_by=pkos.governance.bootstrap）
+                  # + pkos.gptimage2use（27-pkos-imageapiuse 转正后留的别名）
 LEGACY_RE = re.compile(r"D:[\\/]{1,2}00\.AIagent|deepseekharness", re.I)
 # 守卫作用域：这些目录下的代码/配置文件；其中账本 registry.json 除外（历史记录）
 GUARD_DIRS = ["01-pkos-intake", "09-pkos-intake-query", "03-pkos-ingest", "04-pkos-knowledge-service-commit",
@@ -116,12 +120,15 @@ def main() -> int:
     head(not hits, f"活代码旧路径守卫（扫描 {scanned} 文件，基线 0）", ("命中: " + "; ".join(hits[:5])) if hits else "")
 
     # 5) 主库漂移提示（仅提示）
-    try:
+    if MAIN_REPO is None:
+        print("  [HINT] 未设 PKOS_MAIN_REPO（发布主库路径），跳过主库漂移检查")
+    else:
+      try:
         r = subprocess.run(["git", "-C", str(MAIN_REPO), "status", "--porcelain"],
                            capture_output=True, text=True, timeout=30)
         n = len([l for l in (r.stdout or "").splitlines() if l.strip()])
         print(f"  [HINT] 主库未提交改动 {n} 处（回写主库前先在主库 commit）")
-    except Exception:  # noqa: BLE001
+      except Exception:  # noqa: BLE001
         print("  [HINT] 主库 git 状态不可读（跳过）")
 
     # 6) Handoff 门禁（开工必读，机械强制）——09-08 用户裁定
@@ -148,7 +155,9 @@ def main() -> int:
 
     # 8) 产出产品零容忍（09-17 用户裁定：skill 套件=纯技能，仓库/套件目录永不包含产出产品；
     #    产出只落用户规定 workspace。源于 00137d7→64e2421 事故：163MB 生成图曾被 add -A 卷入公开仓库）
-    DSH_REPO = Path(r"D:\00.AIagent\deepseekharness\.agents\skills\dsh-pkos-skill")
+    # DSH 双包路径本机相关，走环境变量；未设则跳过该包检查
+    _dsh_env = os.environ.get("PKOS_DSH_REPO", "")
+    DSH_REPO = Path(_dsh_env) if _dsh_env else None
     PRODUCT_DIR = "workspace"
 
     def _dir_nonempty(p: Path) -> bool:
@@ -171,16 +180,17 @@ def main() -> int:
                    for l in gi.read_text(encoding="utf-8-sig", errors="ignore").splitlines())
 
     poll: list[str] = []
-    n_main = _git_tracked(MAIN_REPO)
-    if n_main:
-        poll.append(f"主库 git 跟踪 {n_main} 件")
-    if _dir_nonempty(MAIN_REPO / PRODUCT_DIR):
-        poll.append("主库磁盘 workspace/ 有文件")
-    if not _guard_line(MAIN_REPO):
-        poll.append("主库 .gitignore 缺 workspace/ 防线")
+    if MAIN_REPO is not None:
+        n_main = _git_tracked(MAIN_REPO)
+        if n_main:
+            poll.append(f"主库 git 跟踪 {n_main} 件")
+        if _dir_nonempty(MAIN_REPO / PRODUCT_DIR):
+            poll.append("主库磁盘 workspace/ 有文件")
+        if not _guard_line(MAIN_REPO):
+            poll.append("主库 .gitignore 缺 workspace/ 防线")
     if _dir_nonempty(SKILL_ROOT / PRODUCT_DIR):
         poll.append("live 目录 workspace/ 有文件")
-    if DSH_REPO.exists():
+    if DSH_REPO is not None and DSH_REPO.exists():
         n_dsh = _git_tracked(DSH_REPO)
         if n_dsh:
             poll.append(f"DSH git 跟踪 {n_dsh} 件")

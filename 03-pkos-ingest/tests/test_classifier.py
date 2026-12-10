@@ -13,13 +13,16 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parent.parent / "scripts" / "classifier.py"
-VAULT = Path("D:/obsidian知识库/obsidian知识库")
+# 批量模式只把 vault 当作「已有条目」语料做交叉引用，空目录即可跑通。
+# 想用真实语料验证时：set PKOS_TEST_VAULT=<vault 路径>
+VAULT = Path(os.environ.get("PKOS_TEST_VAULT", tempfile.mkdtemp(prefix="pkos-test-vault-")))
 
 TEST_CASES = [
     # (test_name, input_text, expected_domain, min_confidence, expected_tags_subset)
@@ -60,7 +63,8 @@ def run_classify(text: str, source: str = "") -> dict:
     """调用分类器并返回结果。"""
     result = subprocess.run(
         [sys.executable, str(SCRIPT), "classify", text, "--source", source],
-        capture_output=True, text=True, timeout=15
+        capture_output=True, text=True, timeout=15,
+        encoding="utf-8", errors="replace"
     )
     if result.returncode != 0:
         raise RuntimeError(f"Classifier failed: {result.stderr}")
@@ -123,7 +127,8 @@ def test_batch_mode() -> dict:
          "--manifest", str(manifest_path),
          "--vault", str(VAULT),
          "--out", str(out_path)],
-        capture_output=True, text=True, timeout=30
+        capture_output=True, text=True, timeout=30,
+        encoding="utf-8", errors="replace"
     )
     
     if result.returncode != 0:

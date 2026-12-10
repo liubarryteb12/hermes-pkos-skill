@@ -1,7 +1,7 @@
 ---
 name: hermes-pkos-skill
 description: "PKOS 知识流水线操作与 v4 升级：分拣/入库/lint/PPT/漫画/小说出口."
-version: "5.7.2"
+version: "5.10.1"
 author: Hermes Agent
 license: MIT
 platforms: [windows]
@@ -18,7 +18,7 @@ metadata:
 
 Personal Knowledge OS（PKOS）套件的 Hermes 原生封装。套件根 = 本技能根（`<skill>/_PKOS/` 是知识库，20 个 `pkos-*` 子目录各是一个能力单元，`contracts/` 是权威契约）。本 SKILL.md 只做**入口与调度**；每个单元的详细契约看它自己的 `pkos-<unit>/SKILL.md`（24 个已由 `tests/contract_refs.py` 验证互相一致），单元速查表见 `references/unit-map.md`。
 
-套件迁移自 `D:\00.AIagent\pkos\skills\personal-knowledge-os`（主库/归档仍在那边，含 .git 历史）。改动本套件后如需回写主库，用 robocopy `/E /XD __pycache__ .tmp .git`，反向同步同理。
+套件迁移自 `<PKOS_SKILL_ROOT>`（主库/归档仍在那边，含 .git 历史）。改动本套件后如需回写主库，用 robocopy `/E /XD __pycache__ .tmp .git`，反向同步同理。
 
 ## When to Use
 
@@ -35,9 +35,11 @@ Personal Knowledge OS（PKOS）套件的 Hermes 原生封装。套件根 = 本�
 - **成稿质量打分（30-pkos-scorecard，2026-09-06 用户裁定独立质量门）**：「给这篇打分」「质量门跑一下」「这稿过不过关」「scorecard」→ 加载 `30-pkos-scorecard/SKILL.md`（六维 A–F 加权评分：机械项脚本跑 + LLM 锚点评分，总分四级判定，verdict=PASS 才可进 15-pkos-gzhpublish；标准 SSOT=`contracts/scorecard-policy.md`）。改评分离：13 不持有评分标准，本单元不改正文。
 - **套图生产分支（32-pkos-suitegen，2026-09-13 用户裁定准入）**：「出套图」「做一套图集」「套图剧本」「按这个风格出套图」「风格进化」「喂个素材提升XX风格」→ 加载 `32-pkos-suitegen/SKILL.md`（消费 31 六段题词 + 知识库素材，风格 skill 集双模式进化，独立成体系）
 - **五段命名提示词工程（31-pkos-imageprompt，2026-09-07 用户裁定准入）**：「出提示词」「写个生图提示词」「题词怎么写」「按编号出题词」「M01-S03 那套」「换个审美风格」→ 加载 `31-pkos-imageprompt/SKILL.md`（母题M-子题S-系列X-风格F-用途U-审美A 五段编号 + P模特/S安全/C参数三层，题词资产库 16 子题 320 条 SSOT 在其 `references/prompt-library/`，强制过 S00 安全消毒）。**分工铁律：31 只题材词不出图，出图走 27-pkos-gptimage2use 或外部通道**。
+- **已登录浏览器自动化（34-pkos-browser-skill，2026-09-17 准入）**：「浏览器自动化」「帮我填这个表单」「抓取这个页面」「browser-skill」「bsk」「遇到验证码了」「需要人机接管」→ 加载 `34-pkos-browser-skill/SKILL.md`（Tencent/BrowserSkill v0.3.0，bsk CLI + Edge/Chrome 扩展 + Rust daemon）。能力：表单填充/页面抓取/PR回归/部署页验证；**独有优势=人机接管**（遇 captcha/确认弹窗暂停→通知用户手动操作→继续）。与 opencli-browser-bridge（AI 对话驱动）互补、与 fingerprint-browser-automation（反爬绕过）互补。前置：bsk CLI 已装 + 扩展已装 + `bsk doctor` 全绿。
+- **跨工具提示词工程（35-pkos-promptmaster，2026-09-18 准入）**：「帮我写个 prompt」「优化这条提示词」「这条 prompt 为什么跑不好」「把这个 prompt 改成 XX 工具用的」「prompt 工程」→ 加载 `35-pkos-promptmaster/SKILL.md`（内化自 nidhinjs/prompt-master v1.8.0 MIT）。能力：九维意图抽取 + 30+ 工具路由（Gemini/Claude/GPT/Qwen/Cursor/Midjourney/SD/ComfyUI/Sora/视频/语音/3D/工作流/agent）+ 13 模板静默选型 + 37 反模式诊断 + Memory Block 前装 + 凭据剥离；只产 prompt 文本，落盘前跑 `scripts/qa_check.py --prompt` 自检。**分流铁律：本体系生图题词（编号/套图/安全层）归 31/32，出图执行归 25/26/27——35 只服务外部/通用工具 prompt 与任意 prompt 的诊断修复**。
 - **正文去 AI 味**：出口链的文案（小说/gzh/工作汇报正文）交稿前按 `humanizer-zh` 技能的 24 模式清单改写并自评 ≥45/50；「太简单/AI 味重」是用户明确退货理由，润色不是可选项。
 - **html-anything 模型选择（2026-08-29 实测）**：网关 `<LLM_GATEWAY_HOST>:1519` 上 `glm-5.3-flash` 是推理模型，长输出会被 thinking 吃光 token 返回空 content——**禁用**；`deepseek-v4-flash` 快（小任务 ~30s）但对大生成（完整 HTML 页 ~10k token）会挂起数分钟甚至 524 超时。因此 **CLI 的 LLM 全自动路线只适合短文**；工作汇报/长页面走 **agent 主路线**：由 agent 按 html-anything 的设计系统直接手写单文件 HTML（首例：桌面《PKOS-工作汇报-20260829.html》）。环境变量：`OPENAI_API_KEY` ← `.env` 的 `HERMES_CUSTOM_1_API_KEY`，`OPENAI_BASE_URL=http://<LLM_GATEWAY_HOST>:1519/v1`（git-bash 内联 `$(grep …)` 取 .env 值会静默失败，用 python 读）。
-- 涉及 `D:\obsidian知识库\obsidian知识库` vault 的 PKOS 规范操作（校验、lint、索引、入库）。
+- 涉及 `<VAULT_ROOT>` vault 的 PKOS 规范操作（校验、lint、索引、入库）。
 - **调研/研究类请求（入库前置）**：用户要"调研 X""研究透 X"时，先走外部技能链（见下「调研上游层」），报告落 `_PKOS/INBOX/` 后再接回本套件的 intake 链。
 - **Don't use for:** 与 PKOS 无关的普通笔记/Obsidian 操作（用 note-taking 类技能）；对 vault 的直接写操作（PKOS 规定唯一写入口是 `pkos.knowledge_service.commit`，见 Pitfalls）。
 
@@ -54,7 +56,7 @@ Personal Knowledge OS（PKOS）套件的 Hermes 原生封装。套件根 = 本�
   → 本套件：intake triage → ingest → commit 入库（或直送 analysis/polish → exit 出口）
 ```
 
-纪律：①全程零外部付费 API/零 MCP（用户硬约束）；②工具层硬约束见 `hermes-tool-constraints` 技能；③报告进 INBOX 后按本套件既有契约走，validate_entry 不过不得入库；④纯调研不落库时报告存 `D:/00.AIagent/research/<topic-slug>/`，不污染 INBOX。
+纪律：①全程零外部付费 API/零 MCP（用户硬约束）；②工具层硬约束见 `hermes-tool-constraints` 技能；③报告进 INBOX 后按本套件既有契约走，validate_entry 不过不得入库；④纯调研不落库时报告存 `<RESEARCH_ROOT>/<topic-slug>/`，不污染 INBOX。
 
 ## 产品工作上游层（pm-skills 套件，09-01 接入）
 
@@ -79,6 +81,7 @@ Personal Knowledge OS（PKOS）套件的 Hermes 原生封装。套件根 = 本�
 | image-prompt-engineering | note-taking/ | 生图提示词方法论 → 供 31-pkos-imageprompt 题词组与 27-gptimage2use/25-gemini-image 出图参考 |
 | modelscope-image-prompts | creative/ | ModelScope 平台提示词范式 → 同上，SD 系可控通道 |
 | pkos-suite-maintenance | note-taking/ | 套件维护 SOP → 与 21-pkos-meta tick 巡检互补 |
+| pkos-suite-release | note-taking/ | 发布枢纽：套件上公开仓的七道审核闸 + 上传 + 线上抽验（维护流程不含发布，需用户明示授权） |
 | monetization-ops | monetization-ops/ | 变现运营 → 消费出口层成稿（13-wenzhang/14-xiaoshuo）的运营层 |
 | scheduled-agent-jobs | devops/ | cron 定时任务纪律 → 维护/导入定时任务的工单五要素与防走偏 |
 
@@ -88,7 +91,7 @@ Personal Knowledge OS（PKOS）套件的 Hermes 原生封装。套件根 = 本�
 ## Prerequisites
 
 - Python ≥ 3.11 + PyYAML（`python -c "import yaml"` 验证）。
-- vault：`D:\obsidian知识库\obsidian知识库`（ingest/lint/timeline/index 依赖；缺失仅这些单元降级）。
+- vault：`<VAULT_ROOT>`（ingest/lint/timeline/index 依赖；缺失仅这些单元降级）。
 - 可选：环境变量 `PKOS_IMG_API_KEY`（图像出口需要：gptimage2use/comic/ppt `--images` 插图通道；ppt v2.0 默认原生渲染不需要）。endpoint 在 `11-pkos-ppt-skill/shared/image-api/config.json`。Hermes 下无需 HUNYUAN_*（那是旧 DSH LLM 通道的凭据）。
 - 套件根（下文 ROOT）：`<PKOS_SKILL_ROOT>`。
 
@@ -175,7 +178,7 @@ python tests/run_tests.py && python tests/contract_refs.py && python tests/route
 1. **每批改动前**先跑 `upgrade_check.py` 记录基线；改动后重跑，五维不许有回归（v4 覆盖率只增不减）。
 2. **registry.json 只追加不修改**：changelog 追加条目记录每批完成；历史账本/`_archive/`/`_snapshots/`/`docs/`/`reports/` 永不改写。
 3. **顺序锁**：U1 守卫先行 → U2 账本收敛 → U3 批 A→B→C→D→E → U4 收尾；U3 每批以 contract_refs 0 错误 + run_tests 全绿 + router_matrix 36/36 为过关线。
-4. **不自动回写主库**（`D:\00.AIagent\pkos\...`）：全部批次过验收后由用户裁决同步方向。
+4. **不自动回写主库**（`<PKOS_HOME>\...`）：全部批次过验收后由用户裁决同步方向。
 
 ## Pitfalls
 - **PKOS 脚本用裸 `sys.argv` 解析参数，`--help` 会触发真实写入**（2026-09-17 事故，最高危）：未识别参数被静默忽略后脚本按**默认模式执行**。事故经过：`python 03-pkos-ingest/scripts/fix_stuck_items.py --help` 把 `_PKOS/INBOX/_processed/` 里 50 件**已入库件**的原件重复入库 48 件、`target.write_text()` 静默覆盖 2 个既有条目、`p.unlink()` 删除全部原件（违反 cron 铁律「vault 内任何删除动作均禁止」）。**跑任何 PKOS 脚本前先读源码确认参数解析，不要用 `--help` 试探。** 已加固：`fix_stuck_items.py`（默认 dry-run，`--apply` 才写盘；`--help`/未知参数拦截；入库前全库 source 去重；目标存在则跳过不覆盖；原件移 `_PKOS/_rollback/fix-stuck-<ts>/` 不删除）与 `inbox_digest.py`（`--help`/未知参数拦截；目标存在不覆盖——**默认行为保持不变，cron 第 2 步依赖**）。事故现场与回滚台账：`hermesagent/cn_debug/2026-09-17_failed_pkos-fixstuck-incident/`。
@@ -185,7 +188,7 @@ python tests/run_tests.py && python tests/contract_refs.py && python tests/route
 - **收件箱堆积件诊断**（09-11 修复，09-17 改口径）：如发现收件箱（`_PKOS/INBOX/` + `obsidian知识库/`）有 >10 件且无对应域目录条目，说明历史 atomicity bug 残留。用补 FM 脚本批量修复入库（type=clipping, status=triaged, capture-method=clipper, pkos-schema:1），8 件以上无 FM 的需人工裁决。参考 03-pkos-ingest/references/fix-stuck-items.md。**原件备份区 `_PKOS/_archive/ingested-originals/` 不参与此诊断**——那里每一件都已在库内有条目。
 - **原子写入铁律**（09-11 固化）：任何 ingest 脚本必须遵循「先写目标域目录 → 校验通过 → 成功才移源文件」顺序。**禁止先移源文件再写 staging**。违反此规则的 commit 视为破坏性变更，需用户确认。
 
-- **vault 只读纪律（D-6）**：除 `04-pkos-knowledge-service-commit` 的 `commit.py` 外，任何单元/脚本不得写 `D:\obsidian知识库`。lint 默认 report-only，`--apply` 前必须向用户确认。
+- **vault 只读纪律（D-6）**：除 `04-pkos-knowledge-service-commit` 的 `commit.py` 外，任何单元/脚本不得写 `<VAULT_ROOT>`。lint 默认 report-only，`--apply` 前必须向用户确认。
 - **功能重叠防范（structure-audit:1）**：新单元准入与自进化审查按 `contracts/structure-audit.md` 五步流程跑重叠扫描；「同输入同输出同时机」重叠对为 0 才准入，否则上位收编（comic v1.1.0 先例）。
 - **敏感写操作 Dry-run Gate（G2，2026-08-29 固化）**：任何批量覆写/全局索引重构/跨条目重命名/`--apply` 类动作，默认 dry-run 产出 Change Log 挂起，用户显式确认后才可执行。破坏性写入宁可多问一句。
 - **快照与归档不是活代码**：`_PKOS/_snapshots/`、`_PKOS/_archive/`、`docs/` 是历史快照，不要编译、不要运行、不要按其中的路径修复活代码（它们含旧路径属预期）。

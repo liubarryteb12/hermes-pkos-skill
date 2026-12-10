@@ -19,9 +19,9 @@
 
 | 根 | 路径 | 装什么 |
 |---|---|---|
-| 知识库 vault | `D:\obsidian知识库\obsidian知识库` | 知识条目/索引/分析/审计/路由单 |
-| workspace | `D:\00.AIagent\hermesagent\workspace` | 公众号/漫画/Gemini 出图/圆桌 |
-| 副 workspace | `D:\00.AIagent\hermesagent\workspace` | 文章出稿/题词库/PPT/HTML/小说/研究 |
+| 知识库 vault | `<VAULT_ROOT>` | 知识条目/索引/分析/审计/路由单 |
+| workspace | `<OUTPUT_ROOT>` | 公众号/漫画/Gemini 出图/圆桌 |
+| 副 workspace | `<OUTPUT_ROOT>` | 文章出稿/题词库/PPT/HTML/小说/研究 |
 
 ## 🍼 这个东西是干什么的？（五岁小孩版）
 
@@ -284,16 +284,33 @@ hermes-pkos-skill/
 `manifest.json` / `VERSION` / `SKILL.md` 都只是它的只读投影——
 `python scripts/version_sync.py --check` 校验一致性（已进 upgrade_check 门禁，漂移即 FAIL）。
 
-### 发版流程
+### 维护流程（改代码 → 本地收尾）
 
 ```bash
 # 1. 改代码，改完 bump registry.pkos_semver
 # 2. 同步投影 + 校验
 python scripts/version_sync.py --apply && python scripts/version_sync.py --check
-# 3. 规范 commit（Conventional Commits: feat|fix|refactor|docs|chore|test(scope): 摘要）
-# 4. tag + GitHub Release（notes = changelog 最新条目）
-5. **更新 README**：徽章数字（units/tests）、花名册新单元、新特性段落——README 跟着每次发版走，不许留旧数
+# 3. 跑门禁：run_tests / contract_refs / upgrade_check 全绿
 ```
+
+到此为止——**维护收尾不等于发布**。
+
+### 发布流程（需用户明示授权 + 七道审核闸）
+
+发布上公开仓是**独立授权动作**，不随维护流程自动发生。发布前逐道过闸：
+授权范围 / 工作区归属分辨 / 上下游完整性 / 隐私终扫 / 产出污染零容忍 / 版本四方一致 / 发布面文本新鲜度。
+全过才上传，上传后线上抽验回读（远端 hash + 匿名拉文件查残留）。
+
+```bash
+# 审核通过后（摘要）
+git add <本次改动清单>          # 禁 add -A：工作区常驻他人未提交改动
+git commit -m "feat|fix|refactor|docs|chore|test(scope): 摘要"
+git tag vX.Y.Z
+git -c http.proxy=http://127.0.0.1:7890 push origin master vX.Y.Z
+gh release create vX.Y.Z <assets>   # 资产按 git ls-files 打包，notes = changelog 最新条目
+```
+
+**更新 README**：徽章数字（units/tests）、花名册新单元、新特性段落——README 跟着每次发版走，不许留旧数。
 
 **从 v4.x 升级到 v5.0.0**：单元目录已全部改为 `<序号>-pkos-<功能>` 命名，
 旧→新对照表见 [docs/MIGRATION-5.0.md](docs/MIGRATION-5.0.md)。`capability_id` 与脚本 CLI 参数均未变。

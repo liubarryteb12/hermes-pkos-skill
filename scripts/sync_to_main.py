@@ -25,7 +25,8 @@ import sys
 from pathlib import Path
 
 LIVE = Path(os.environ.get("PKOS_SYNC_LIVE", Path(__file__).resolve().parents[1]))
-MAIN = Path(r"D:\00.AIagent\pkos\skills\personal-knowledge-os")
+# 发布主库路径本机相关，走环境变量；未设则跳过同步（exit 2 提示）
+MAIN = Path(os.environ.get("PKOS_SYNC_MAIN", "")) if os.environ.get("PKOS_SYNC_MAIN") else None
 
 EXCLUDE_PARTS = {"_PKOS", "_trash", ".git", "__pycache__", ".pytest_cache",
                  ".code-review-graph", ".tmp", ".tmp-test",
@@ -95,6 +96,12 @@ def sanitize(text: str) -> str:
                    "<PKOS_SKILL_ROOT>", text)
     text = _re.sub(rf"C:[/\\]+Users[/\\]+{user}[/\\]+AppData[/\\]+Local[/\\]+hermes", "<HERMES_APPDATA>", text)
     text = _re.sub(rf"C:[/\\]+Users[/\\]+{user}", "<LOCAL_HOME>", text)
+    # 本机盘符绝对路径（发布仓只保留占位符形态）
+    text = _re.sub(r"D:[/\\]{1,2}00\.AIagent[/\\]+hermesagent[/\\]+workspace", "<OUTPUT_ROOT>", text)
+    text = _re.sub(r"D:[/\\]{1,2}00\.AIagent[/\\]+pkos[/\\]+skills[/\\]+personal-knowledge-os", "<PKOS_SKILL_ROOT>", text)
+    text = _re.sub(r"D:[/\\]{1,2}00\.AIagent", "<LOCAL_HOME>", text)
+    text = _re.sub(r"D:[/\\]{1,2}obsidian知识库[/\\]+obsidian知识库", "<VAULT_ROOT>", text)
+    text = _re.sub(r"D:[/\\]{1,2}obsidian知识库", "<VAULT_ROOT>", text)
     if not GATEWAY_IP:  # 空 IP 时严禁 replace（replace("", X) 会把每个字符间都插入占位符）
         return text
     return (text.replace(f"http://{GATEWAY_IP}:1519", f"http://{GATEWAY_PLACEHOLDER}:1519")
@@ -119,6 +126,9 @@ def main() -> int:
     if not (apply or check):
         print("用法: sync_to_main.py --check | --apply")
         return 4
+    if MAIN is None:
+        print("sync_to_main: 未设 PKOS_SYNC_MAIN（发布主库路径），本机未部署双包，跳过")
+        return 0
     a, b = relfiles(LIVE), relfiles(MAIN)
     drift_new = sorted(set(a) - set(b))                      # main 缺
     drift_mod = sorted(k for k in set(a) & set(b) if md5(a[k]) != md5(b[k]))  # 内容异

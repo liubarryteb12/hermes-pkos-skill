@@ -45,8 +45,12 @@
 | 23-pkos-skillopt | `pkos.skillopt.train` | utility | `scripts/skillopt_mini.py` | 技能文本定向训练（rollout→验证门→best_skill） |
 | 22-pkos-soulselect | `pkos.operator.audit` | governance | `scripts/auditor_gate.py` | 调用方人格守卫（Meta-Auditor 机器执行面） |
 | 33-pkos-versiongraph | `pkos.versiongraph.maintain` | governance | `scripts/versiongraph.py` | 版本×代码图维护编排：套件小版本推进时重建 code-review-graph 代码图与架构 wiki（a.n.b 触发门；图导航省 token） |
+| 36-pkos-gzhreconcile | `pkos.gzh.reconcile` | verify | `scripts/gzh_reconcile.py` | 公众号五源对账枢纽（15 下游/post-publish）：成稿目录/两本账/已发表账本/线上草稿箱五方交叉，差异 D1–D8+DX 逐类修正动作，--apply 幂等回写两本账；是门不是报告，差异未解决 15 拒收。标准 SSOT=gzh-reconcile-policy.md |
+| 35-pkos-promptmaster | `pkos.prompt.engineer` | utility | `（SKILL.md 流程）`+`scripts/qa_check.py` | 跨工具提示词工程枢纽：任意 AI 工具的生产级 prompt 写/修/改编（内化自 prompt-master v1.8.0 MIT；本体系生图题词归 31/32，出图执行归 25/26/27） |
+| 34-pkos-browser-skill | `pkos.browser.automate` | utility | `<LOCAL_HOME>/.local/bin/bsk.exe` | 已登录浏览器自动化 + 人机接管（Tencent/BrowserSkill v0.3.0）：表单填充/页面抓取/验证测试，遇 captcha 暂停等人；与 opencli（AI 对话驱动）互补 |
 
 ## 典型任务 → 单元链
+
 
 - 「处理收件箱」：intake（triage）→ ingest（extract/assemble）→ knowledge-service-commit（入库）
 - 「体检/巡检」：21-pkos-meta tick + audit-lint + tests/vault_integrity.py

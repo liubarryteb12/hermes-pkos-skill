@@ -1,6 +1,6 @@
 # PKOS v2 e2e report (2026-08-27T06:19:06Z)
 
-- vault: `D:\obsidian知识库\obsidian知识库`
+- vault: `<VAULT_ROOT>`
 - overall: **PASS**
 
 ## 5-step e2e
@@ -37,13 +37,13 @@
     "reported": [
       {
         "rule": "fm-default-status",
-        "path": "D:\\obsidian知识库\\obsidian知识库\\00-知识库首页.md",
+        "path": "<VAULT_ROOT>\\obsidian知识库\\00-知识库首页.md",
         "applied": "status=triaged",
         "dry_run": true
       },
       {
         "rule": "fm-missing-fields",
-        "path": "D:\\obsidian知识库\\obsidian知识库\\00-知识库首页.md",
+        "path": "<VAULT_ROOT>\\obsidian知识库\\00-知识库首页.md",
         "missing": [
           "type",
           "status",

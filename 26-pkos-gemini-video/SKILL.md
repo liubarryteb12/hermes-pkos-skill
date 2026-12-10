@@ -21,11 +21,13 @@ replaces: []
 > **原子外部能力单元**（image 同族，OpenCLI 三件套：对话/生图/视频）。2026-09-05 实测跑通转正。
 >
 > **产出物铁律（同族通用）**：产出只落 workspace（`--out-dir`），绝不写 skill/套件目录。
+>
+> **配合 35-pkos-promptmaster（2026-09-18 挂接）**：视频 prompt 要打磨（镜头语言/时长/剪辑风格）→ 先走 `35-pkos-promptmaster`（视频工具路由：Sora/Runway/Kling/网页 Gemini 通用）再投本单元；本单元原样透传不改写。
 
 # 机器脚本（gemini_video.py）
 
 ```bash
-python 26-pkos-gemini-video/scripts/gemini_video.py --prompt "..." --out-dir "D:/00.AIagent/hermesagent/workspace/gemini-videos" [--timeout 600]
+python 26-pkos-gemini-video/scripts/gemini_video.py --prompt "..." --out-dir "<OUTPUT_ROOT>/gemini-videos" [--timeout 600]
 # 产出: <out-dir>/<ts>-<slug>.mp4 + .manifest.json（schema: 26-pkos-gemini-video:1）
 # 首次实测产物: 20260905-010753-stick_figure_walking_in_rain_.mp4（4.8MB，用户手动下载后归档）
 ```

@@ -1,5 +1,5 @@
 # PKOS v3.3.1 — P-04 凭证铁律子仓兜底（round-30）
-# 父仓库 D:\deepseekharness\.gitignore 已列 .env；本文件保证 PKOS 仓库独立发布时凭证仍不入库
+# 父仓库（Hermes 工作区）的 .gitignore 已列 .env；本文件保证 PKOS 仓库独立发布时凭证仍不入库
 .env
 .env.*
 *.key
@@ -20,3 +20,6 @@ _PKOS/
 
 # 产出产品永不进仓库（09-17 用户裁定强化：skill 套件=纯技能，产出只落用户 workspace）
 workspace/
+
+# 本机部署配置（vault/workspace 绝对路径）——每台机器一份，随机器不随仓库
+config.json

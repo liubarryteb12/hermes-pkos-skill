@@ -1,6 +1,6 @@
 # PKOS v2 e2e report (2026-08-31T15:27:49Z)
 
-- vault: `D:\obsidian`
+- vault: `<VAULT_ROOT>`
 - overall: **PASS**
 
 ## 5-step e2e

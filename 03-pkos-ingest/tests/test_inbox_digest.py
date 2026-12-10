@@ -23,7 +23,7 @@ import tempfile
 from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parent.parent / "scripts" / "inbox_digest.py"
-VAULT = Path("D:/obsidian知识库/obsidian知识库")
+# 全部用例都用临时 vault（fs.VAULT 在 setUp 里替换为 tmp_vault），不读真机 vault
 
 # 测试样本：(文件名, front_matter, body, 期望域, 是否需人工复核)
 SAMPLES = [

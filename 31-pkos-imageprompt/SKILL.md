@@ -31,7 +31,9 @@ replaces: []
 >
 > 与 27-pkos-gptimage2use（原子出图）职责干净分离：31 管「套图题词怎么来」，27 管「单张图怎么出」。分工铁律：本单元产出题词+参数建议，绝不出图；27 只吃现成 prompt，不生产/改写题词语义。
 >
-> - 题词库 SSOT 在 `references/prompt-library/`（与工作区 `D:/00.AIagent/hermesagent/workspace/modelscope-prompts/` 同步维护，改库先改工作区再同步过来）
+> **与 35-pkos-promptmaster 的分流（2026-09-18 准入）**：本体系生图题词（编号/套图/安全层/题词库）一律归本单元；**外部生图工具（Midjourney/Stable Diffusion/ComfyUI/DALL-E/SeeDream 等）的 prompt 生产与诊断修复归 35**。本单元题词需改写为外部工具语法时，由 35 做语法适配（Adapt 模式），题词语义以本单元产物为准——35 不越权重写五段题词。
+>
+> - 题词库 SSOT 在 `references/prompt-library/`（与工作区 `<OUTPUT_ROOT>/modelscope-prompts/` 同步维护，改库先改工作区再同步过来）
 > - 不改写源条目（A4 公理）；新题词/新风格/新审美按「登记制」追加，编号不回收不复用
 
 # 套图生产模式（09-13 用户裁定：本单元的核心战场）

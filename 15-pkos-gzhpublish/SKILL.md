@@ -1,7 +1,7 @@
 ---
 name: 15-pkos-gzhpublish
 description: "PKOS 发表枢纽：草稿箱同步/平台发布唯一出口。消费各 exit 单元成品，执行 upload→回读→验证 四项闭环。"
-version: "1.0.0"
+version: "1.0.1"
 author: Hermes Agent
 platforms: [windows]
 metadata:
@@ -17,7 +17,7 @@ metadata:
 
 ```yaml
 capability_id: "pkos.publish.draft"
-version: "1.0.0"
+version: "1.0.1"
 compatible_pkos_schema: ">=2.0.0"
 stage: publish
 semantic_goal: "消费 exit 单元交付的成品（HTML/图/文案），执行草稿箱同步闭环：upload_permanent_image → URL 回填 → add_draft → 回读验证（title/content_len/图域名/digest 四项）"
@@ -32,6 +32,35 @@ required_capability: "browser_bridge"
 | 成品 | exit 单元已交付的最终产物（HTML 文件 + 配图；或文案） |
 | 发布参数 | 标题（编号只在标题，正文/摘要无编号）、digest、图清单 |
 | 前置 | 内容自审已过（validate_gzh_html.py 等 exit 线自己的门） |
+
+## 导入前门禁（09-20 用户裁定）
+
+导入**不是**「跑完 upload 就完事」。两道门必须在链路上真实生效，不是文档里的建议：
+
+| 门 | 归属 | 判定 | 未过后果 |
+|---|---|---|---|
+| **三层审核**（复审+终审） | 13 出稿 → lint 复审 → 30 终审 | lint FAIL=0 **且** scorecard verdict=PASS（总分 ≥75 良好档） | **拒收**，不进批次 |
+| **对账** | 36-pkos-gzhreconcile | 该编码不得命中 D3（幽灵稿）/ DX（状态词不可识别） | **拒收**，先解决再导 |
+
+**接线口 = `workspace/gzh/_ops/_tools/gzh_gate.py`**：把三道门串成一次调用，自身**不持任何阈值**（阈值 SSOT 在 13/30/36 各单元与 `contracts/`），只做编排与聚合。
+
+```bash
+python gzh_gate.py --code 07-10-01    # 单篇
+python gzh_gate.py --batch            # 全部待上线篇
+python gzh_gate.py --selftest         # 适配器自测
+```
+
+退出码：`0` 全通过 ｜ `2` 有拒收 ｜ **`3` 门禁自身故障**。**门禁故障一律闭锁，绝不降级放行**——静默放行是这套机制唯一的致命失败模式。
+
+**已接进 `gzh_import_v2.py` 步骤 7.5**（批次选定后、上传前）：只对**本批**生效（全量 ready 含已发表/已上传篇，对它们跑门禁既慢又无意义）；拒收篇逐条写进日报并从批次剔除；门禁故障整批闭锁。人工救急口 `--skip-gate`（显式告警）。
+
+| 时点 | 命令 | 门 |
+|---|---|---|
+| **导入前** | `gzh_gate.py --code <编码>`（内含对账 `--check`） | 三层审核未过 或 D3/DX → **拒收**（先解决再导） |
+| **导入后** | `gzh_reconcile.py --check` | 应只剩 D4（本次新导的稿转 D2/D1 后才算成功） |
+| **回写** | `gzh_reconcile.py --apply` | 两本账差异归零；再跑 `--check` 必须 **0 自动可修正**（幂等） |
+
+**为什么单独立单元而不是塞进本单元**：15 是执行者（上传），对账与评分是裁定者——并进来就是「自己验自己」。故对账独立为 36-pkos-gzhreconcile、评分独立为 30-pkos-scorecard，本单元只**调用其门**。标准 SSOT = [contracts/gzh-reconcile-policy.md](../contracts/gzh-reconcile-policy.md) 与 [contracts/scorecard-policy.md](../contracts/scorecard-policy.md)。
 
 ## 行为契约
 
@@ -158,4 +187,5 @@ python 15-pkos-gzhpublish/scripts/upload_weixin_draft.py --title "02-01-02 标�
 
 ## 历史
 
+- v1.0.1（2026-09-20）：「对账硬门」扩为「**导入前门禁**」——三层审核（复审 lint FAIL=0 + 终审 scorecard ≥75 良好档）与对账（D3/DX）合并为一次调用，接线口 = `workspace/gzh/_ops/_tools/gzh_gate.py`（只编排不持阈值；门禁故障 exit 3 **闭锁不放行**），已接进 `gzh_import_v2.py` 步骤 7.5（只对本批生效），人工救急口 `--skip-gate`。
 - v1.0.0（2026-09-01）：从 12-pkos-comic 收编节迁出成立；实战载体 `comic_upload_send.py` 归位为 `scripts/upload_weixin_draft.py`（原文件保留于 _ops/comic/_tools/ 作历史参照）。

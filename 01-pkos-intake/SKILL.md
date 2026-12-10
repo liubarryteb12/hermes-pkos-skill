@@ -34,7 +34,7 @@ inputs:
     examples:
       - { by_path_pattern: "_PKOS/INBOX/**" }                    # 收件箱
       - { by_path_pattern: "_PKOS/INBOX/**", by_extension: ["pdf", "docx"] }
-      - { by_path_pattern: "D:\\obsidian知识库\\**", by_size_max_mb: 100 }
+      - { by_path_pattern: "<VAULT_ROOT>\\**", by_size_max_mb: 100 }
   - name: options
     type: object
     required: false
@@ -135,7 +135,7 @@ replaces: ["01-pkos-intake"]
 
 # 扫描守门（v0 四铁律，锁死继承）
 
-0. **收件通道**：`D:\obsidian知识库\obsidian知识库` 为正式文档输入口——intake 扫描范围 = `_PKOS/INBOX/` + **`obsidian知识库/`（剪藏输入点，2026-09-05 收编，与 INBOX 同级，见 contracts/vault-architecture.md §1 规则 3'）** + 该通道；
+0. **收件通道**：`<VAULT_ROOT>` 为正式文档输入口——intake 扫描范围 = `_PKOS/INBOX/` + **`obsidian知识库/`（剪藏输入点，2026-09-05 收编，与 INBOX 同级，见 contracts/vault-architecture.md §1 规则 3'）** + 该通道；
 1. 敏感目录（账户密码/passwords/credentials）**永不进入清单**；
 2. 单件 >100MB 标 `ask` 先问再动；
 3. 加密 PDF `/Encrypt` 直接 `reject`——不破解；

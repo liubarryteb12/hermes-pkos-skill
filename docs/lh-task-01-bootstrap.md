@@ -1,12 +1,12 @@
 ## 任务: PKOS v2 改造 — 批次 1 / 轮次 1 / 共 10 轮
 
 ### 目标
-基于已批准的《PKOS 架构演进与能力抽象设计规范 v2.0 Final》文档(路径 `D:\deepseekharness\workspace\skills\personal-knowledge-os\docs\pkos-v2-design.md`)，对 `00-pkos-init` 这一个 Capability 做机械迁移至 v2 契约规范。
+基于已批准的《PKOS 架构演进与能力抽象设计规范 v2.0 Final》文档(路径 `<LEGACY_ROOT>\workspace\skills\personal-knowledge-os\docs\pkos-v2-design.md`)，对 `00-pkos-init` 这一个 Capability 做机械迁移至 v2 契约规范。
 
 ### 本轮范围（仅 1 个 Capability）
 - **id 映射**: `00-pkos-init` → `pkos.governance.bootstrap`
 - **阶段**: governance
-- **位置**: `D:\deepseekharness\workspace\skills\personal-knowledge-os\00-pkos-init\`
+- **位置**: `<LEGACY_ROOT>\workspace\skills\personal-knowledge-os\00-pkos-init\`
 
 ### 硬约束（违反即重构失败）
 1. 不得修改 D-1 ~ D-8 公理
@@ -34,7 +34,7 @@
    - 新增 `pkos.governance.bootstrap` 条目，stage=governance，required=false，status=registered
    - **不得删除** `00-pkos-init` 旧条目
 3. **新增 `00-pkos-init/tests/capabilities/pkos.governance.bootstrap.test.yaml`**：每种三态（not_found/ambiguous/unavailable）至少 1 个测试用例
-4. **追加 patch 报告**：在 `D:\deepseekharness\workspace\skills\personal-knowledge-os\_PKOS\_v2-iteration-log.md` 追加本轮 patch 列表（文件路径 + 改动摘要 + 是否通过 §7 验收清单）
+4. **追加 patch 报告**：在 `<LEGACY_ROOT>\workspace\skills\personal-knowledge-os\_PKOS\_v2-iteration-log.md` 追加本轮 patch 列表（文件路径 + 改动摘要 + 是否通过 §7 验收清单）
 
 ### 验收（每条必过）
 - [ ] `00-pkos-init/SKILL.md` 包含 6 段 C-1~C-6 契约

@@ -1,0 +1,9 @@
+{
+  "capability_id": "pkos.prompt.engineer",
+  "name": "35-pkos-promptmaster",
+  "version": "1.0.0",
+  "stage": "utility",
+  "compatible_pkos_schema": ">=2.0.0",
+  "description": "跨工具提示词工程枢纽：为任意 AI 工具写/修/改编可一次跑通的生产级 prompt（内化自 nidhinjs/prompt-master v1.8.0 MIT）",
+  "created": "2026-09-18"
+}

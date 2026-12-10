@@ -1,11 +1,11 @@
 {
   "generated_at": "2026-08-31T15:27:49Z",
-  "vault": "D:\\obsidian",
+  "vault": "<VAULT_ROOT>",
   "overall_pass": true,
   "steps": [
     {
       "step": "maintenance.index",
-      "cmd": "<HERMES_APPDATA>\\hermes-agent\\venv\\Scripts\\python.exe <PKOS_SKILL_ROOT>\\16-pkos-maintenance-index\\scripts\\index.py --vault D:\\obsidian --out _PKOS --json",
+      "cmd": "<HERMES_APPDATA>\\hermes-agent\\venv\\Scripts\\python.exe <PKOS_SKILL_ROOT>\\16-pkos-maintenance-index\\scripts\\index.py --vault <VAULT_ROOT> --out _PKOS --json",
       "exit_code": 0,
       "stdout": "{\n  \"total\": 0,\n  \"by_status\": {},\n  \"by_domain_summary\": {},\n  \"cross_domain_edges\": 0\n}\n",
       "stderr": "",
@@ -13,7 +13,7 @@
     },
     {
       "step": "audit.lint.report-only",
-      "cmd": "<HERMES_APPDATA>\\hermes-agent\\venv\\Scripts\\python.exe <PKOS_SKILL_ROOT>\\17-pkos-audit-lint\\scripts\\lint.py --vault D:\\obsidian --mode report-only --json",
+      "cmd": "<HERMES_APPDATA>\\hermes-agent\\venv\\Scripts\\python.exe <PKOS_SKILL_ROOT>\\17-pkos-audit-lint\\scripts\\lint.py --vault <VAULT_ROOT> --mode report-only --json",
       "exit_code": 0,
       "stdout": "{\n  \"applied_count\": 0,\n  \"reported_count\": 0,\n  \"applied\": [],\n  \"reported\": []\n}\n",
       "stderr": "",

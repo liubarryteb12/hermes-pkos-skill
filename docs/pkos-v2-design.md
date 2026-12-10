@@ -327,7 +327,7 @@ _PKOS/
 
 ## 8. 给执行者的迭代指令
 
-**目标**：基于本文档，对 `D:\deepseekharness\workspace\skills\personal-knowledge-os\` 下 11 个现有 pkos-* skill 做机械迁移至 v2 契约；新增 `pkos.knowledge_service.commit` 与 `pkos.artifact.locate` 两个新 Capability；产出 `registry.json` v2 版本。
+**目标**：基于本文档，对 `<LEGACY_ROOT>\workspace\skills\personal-knowledge-os\` 下 11 个现有 pkos-* skill 做机械迁移至 v2 契约；新增 `pkos.knowledge_service.commit` 与 `pkos.artifact.locate` 两个新 Capability；产出 `registry.json` v2 版本。
 
 **硬约束**：
 - 不得修改 D-1 ~ D-8（公理）

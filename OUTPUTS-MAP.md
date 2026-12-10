@@ -1,7 +1,7 @@
 # PKOS 产出物位置总表（权威 v2 — 09-14 迁移后）
 
 > 生成:2026-09-14 · 用途:审核产出时按本表去对应目录找东西。
-> **三条铁律(用户裁定)**:① 操作文件(脚本/配置/状态)→ 套件根 `_ops/` ② 产出产品(文章/图/报告)→ `workspace/` 下对应子目录 ③ `workspace` 路径可配置(本机默认 `D:\00.AIagent\hermesagent\workspace`)
+> **三条铁律(用户裁定)**:① 操作文件(脚本/配置/状态)→ 套件根 `_ops/` ② 产出产品(文章/图/报告)→ `workspace/` 下对应子目录 ③ `workspace` 路径可配置(本机默认 `<OUTPUT_ROOT>`)
 
 ---
 
@@ -9,9 +9,9 @@
 
 | 根 | 本机路径 | 职责 | 进 git? |
 |---|---|---|---|
-| **知识库 vault** | `D:\obsidian知识库\obsidian知识库` | 知识条目/索引/分析/审计/路由单/handoff | ❌ |
+| **知识库 vault** | `<VAULT_ROOT>` | 知识条目/索引/分析/审计/路由单/handoff | ❌ |
 | **操作文件根** | 套件内 `_ops/` | 脚本/配置/状态快照/日志/备份(随套件走) | ❌ |
-| **产出总根(output_root)** | `D:\00.AIagent\hermesagent\workspace` | 所有产物:文章/图/报告/PPT/小说/漫画 | ❌ |
+| **产出总根(output_root)** | `<OUTPUT_ROOT>` | 所有产物:文章/图/报告/PPT/小说/漫画 | ❌ |
 
 路径解析入口: `scripts/pkos_paths.py`(v2,09-14)——所有单元脚本必须经此取路径,禁止硬编码。
 
@@ -95,9 +95,9 @@ _PCOS/
 ```json
 {
   "schema": "pkos-config:1",
-  "vault": "D:/obsidian知识库/obsidian知识库",
-  "workspace": "D:/00.AIagent/hermesagent/workspace",
-  "inboxes": ["D:/obsidian知识库/obsidian知识库/_PKOS/INBOX"]
+  "vault": "<VAULT_ROOT>",
+  "workspace": "<OUTPUT_ROOT>",
+  "inboxes": ["<VAULT_ROOT>/_PKOS/INBOX"]
 }
 ```
 把 `workspace` 改成你的产出根路径即可,无需改代码。
