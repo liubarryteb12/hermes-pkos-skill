@@ -8,6 +8,7 @@ vault 对本工程物理绝对只读。
 """
 from __future__ import annotations
 
+import json
 import os
 from contextlib import contextmanager
 from pathlib import Path
@@ -15,11 +16,31 @@ from typing import Iterable, List, Optional, Union
 
 PathLike = Union[str, os.PathLike]
 
-DEFAULT_VAULT_ROOTS: List[str] = [
-    r"D:\obsidian知识库\obsidian知识库",
-]
 ENV_KEY = "PKOS_VAULT_ROOTS"          # os.pathsep 分隔多个根
 _override: Optional[List[Path]] = None
+
+# 套件根 config.json（与 pkos_paths.CONFIG_PATH 同口径；测试可替换此常量做隔离）
+SUITE_CONFIG = Path(__file__).resolve().parents[3] / "config.json"
+
+
+def _default_vault_roots() -> List[str]:
+    """默认只读根：优先读套件 config.json 的 vault，再退到 ~/pkos-vault。
+
+    本文件刻意零依赖（stdlib only，测试直接 sys.path 导入），所以不 import
+    pkos_paths，而是按同样优先级读 config.json。发布仓不写死任何本机绝对路径。
+    """
+    env_cfg = os.environ.get("PKOS_CONFIG")
+    candidates = [Path(env_cfg)] if env_cfg else []
+    candidates.append(SUITE_CONFIG)
+    for cfg_path in candidates:
+        try:
+            cfg = json.loads(cfg_path.read_text(encoding="utf-8-sig"))
+        except (OSError, json.JSONDecodeError, ValueError):
+            continue
+        vault = cfg.get("vault")
+        if isinstance(vault, str) and vault.strip():
+            return [vault]
+    return [str(Path.home() / "pkos-vault")]
 
 
 class VaultWriteAttempt(PermissionError):
@@ -40,7 +61,7 @@ def vault_roots() -> List[Path]:
     if _override is not None:
         return list(_override)
     env = os.environ.get(ENV_KEY)
-    raw: Iterable[str] = env.split(os.pathsep) if env else DEFAULT_VAULT_ROOTS
+    raw: Iterable[str] = env.split(os.pathsep) if env else _default_vault_roots()
     return [_norm(r) for r in raw if str(r).strip()]
 
 

@@ -10,6 +10,7 @@ migrate.py — T-1 安全迁移器（复用既有 ~/.pkos/catalog.db）
 from __future__ import annotations
 
 import sqlite3
+import time
 from typing import Dict, List, Set
 
 from .schema import (CREATE_STMTS, FTS_STMT, INDEX_STMTS, PRAGMAS,
@@ -259,17 +260,37 @@ def migrate(conn: sqlite3.Connection, allow_rebuild: bool = True) -> dict:
     # 复用外部连接时它可能正处于隐式事务中，先结清。
     if conn.in_transaction:
         conn.commit()
+    # `PRAGMA journal_mode=WAL` 在空库上要拿排他锁，busy_timeout 对它不生效；
+    # 多进程同时首建会直接抛 "database is locked"。退避重试，不做静默降级
+    # （降级成 delete 模式会让后面的并发写语义变样）。
     for p in PRAGMAS:
-        try:
-            conn.execute(p)
-        except sqlite3.OperationalError as e:
-            if "inside a transaction" not in str(e):
+        delay = 0.01
+        for attempt in range(12):
+            try:
+                conn.execute(p)
+                break
+            except sqlite3.OperationalError as e:
+                msg = str(e)
+                if "inside a transaction" in msg:
+                    conn.commit()
+                    continue
+                if "database is locked" in msg and attempt < 11:
+                    time.sleep(delay)
+                    delay = min(delay * 2, 0.4)
+                    continue
                 raise
-            conn.commit()
-            conn.execute(p)
+
+    # 并发首建竞态：多进程同时打开同一空库时，`SELECT sqlite_master` 看"表不存在"
+    # 与随后 `CREATE TABLE` 之间没有写锁保护，两边都读到不存在 → 一个先建成功，
+    # 另一个抛 "table objects already exists"。用 BEGIN IMMEDIATE 把"检查+建表"
+    # 圈进同一写锁事务（busy_timeout=30s 负责排队），PROBE 的 P1 契约由此稳定。
+    if conn.in_transaction:
+        conn.commit()
+    conn.execute("BEGIN IMMEDIATE")
 
     pending = precheck_all(conn)          # 任一不可迁移 → MigrationHalt，原库零改动
     if pending and not allow_rebuild:
+        conn.rollback()
         return {"ok": False, "dry_run": True, "rebuild_required": pending, "log": log}
 
     before = {}

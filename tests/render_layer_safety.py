@@ -5,7 +5,10 @@ import sys
 from pathlib import Path
 
 base = Path(__file__).resolve().parents[1]
-vault = Path(r"D:\obsidian知识库\obsidian知识库")
+sys.path.insert(0, str(base / "scripts"))
+import pkos_paths  # noqa: E402
+
+vault = pkos_paths.get_vault()
 src = base / "_PKOS" / "_v3-vectors" / "src.md"
 theme = base / "10-pkos-html" / "themes" / "paper-ink"
 export_dir = base / "_PKOS" / "_Export" / "html"

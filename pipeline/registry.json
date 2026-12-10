@@ -1,9 +1,15 @@
 {
   "schema": "pkos-pipeline:2",
   "version": "5.8.0",
-  "pkos_semver": "5.10.1",
+  "pkos_semver": "5.10.2",
   "updated_at": "2026-09-17",
   "changelog": [
+    {
+      "version": "5.10.2",
+      "date": "2026-12-10",
+      "type": "fix",
+      "summary": "一致性 + 隐私 + 并发三修。① catalog 的 mtime 粒度探针严重低估（实测 34/40 低于真实窗口，最小 3.1ms vs 真实 15.6ms），导致 racily-clean 判据失效、fuzz 偶发 hash 漂移；改为 8 样本取最大并加 50ms 下限（Windows KUSER_SHARED_DATA 缓存 tick 15.625ms，探针原理上测不准，只能从下方逼近）。② guard.py 删除硬编码本机 vault 路径，默认根改读套件 config.json 的 vault 字段，无配置时退 ~/pkos-vault。③ trash_gc.py 删除源码内置的生产删除确权口令，改为必须由 PKOS_TRASH_TOKEN 环境变量注入。④ migrate() 并发首建竞态：PRAGMA 加指数退避重试，建表前 BEGIN IMMEDIATE 把检查+建表圈进同一写锁事务。⑤ 三个测试脚本不再写死本机 vault 路径，改走 pkos_paths 解析。"
+    },
     {
       "version": "5.10.1",
       "date": "2026-09-29",

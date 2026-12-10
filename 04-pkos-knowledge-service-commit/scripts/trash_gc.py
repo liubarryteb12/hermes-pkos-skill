@@ -44,9 +44,9 @@ TRASH_DIRNAME = "_trash"
 RETENTION_DAYS = 30
 DATE_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})$")
 TODAY = datetime.now()
-# 删除 token：人工确权后注入（probe 用固定对照；生产从 PKOS_TRASH_TOKEN env 读）
-DEFAULT_TOKEN = "PKOS-TRASH-PURGE-2026"
-TOKEN = os.environ.get("PKOS_TRASH_TOKEN", DEFAULT_TOKEN)
+# 删除 token：必须由人工经 PKOS_TRASH_TOKEN 环境变量注入。
+# 源码里不留任何默认值（旧版内置常量等于把确权口令公开在仓库里）。
+TOKEN = os.environ.get("PKOS_TRASH_TOKEN", "")
 
 
 def _dir_age_days(d: Path) -> Optional[int]:
@@ -173,6 +173,9 @@ def purge(root: Path, token: str) -> int:
     """--purge 模式：真删过期目录。返回删除数（负=错误码）。"""
     if not token:
         print("错误：--purge 必须带 --confirm-token", file=sys.stderr)
+        return -1
+    if not TOKEN:
+        print("错误：未设 PKOS_TRASH_TOKEN 环境变量（人工确权口令必须先注入）", file=sys.stderr)
         return -1
     if token != TOKEN:
         print("错误：confirm-token 不正确", file=sys.stderr)

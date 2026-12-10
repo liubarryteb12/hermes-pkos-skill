@@ -1,6 +1,7 @@
 """H-pre-edit 守卫（第 ④ 条）"""
 import os
 import sys
+from pathlib import Path
 
 import pytest
 
@@ -99,8 +100,31 @@ def test_env_override(tmp_path, monkeypatch):
     assert not is_vault_path(tmp_path / "other" / "y.md")
 
 
-@pytest.mark.skipif(sys.platform != "win32", reason="Windows 专项：生产默认根")
-def test_default_windows_root():
-    assert is_vault_path(r"D:\obsidian知识库\obsidian知识库\x.md")
-    assert is_vault_path(r"D:\obsidian知识库\obsidian知识库\.trash\y.md")
-    assert not is_vault_path(r"D:\other\z.md")
+def test_default_roots_from_config(tmp_path, monkeypatch):
+    """默认根来自 config.json（vault 字段），发布仓不写死本机路径。"""
+    import json
+
+    from pkos_kb import guard
+
+    v = tmp_path / "cfgvault"
+    v.mkdir()
+    cfg = tmp_path / "config.json"
+    cfg.write_text(json.dumps({"vault": str(v)}), encoding="utf-8")
+    monkeypatch.delenv("PKOS_VAULT_ROOTS", raising=False)
+    monkeypatch.setenv("PKOS_CONFIG", str(cfg))
+    monkeypatch.setattr(guard, "_override", None)
+    assert guard.is_vault_path(v / "x.md")
+    assert guard.is_vault_path(v / ".trash" / "y.md")
+    assert not guard.is_vault_path(tmp_path / "other" / "z.md")
+
+
+def test_default_roots_fallback_home(tmp_path, monkeypatch):
+    """无 config.json 时退到 ~/pkos-vault，不碰任何本机真实库。"""
+    from pkos_kb import guard
+
+    monkeypatch.delenv("PKOS_VAULT_ROOTS", raising=False)
+    monkeypatch.setenv("PKOS_CONFIG", str(tmp_path / "missing.json"))
+    monkeypatch.setattr(guard, "_override", None)
+    # 套件根 config.json 也要摘掉，否则本机真实配置会顶替默认值
+    monkeypatch.setattr(guard, "SUITE_CONFIG", tmp_path / "no-suite-config.json")
+    assert guard._default_vault_roots() == [str(Path.home() / "pkos-vault")]

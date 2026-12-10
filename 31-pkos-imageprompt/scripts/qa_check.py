@@ -9,7 +9,7 @@
 用法:
   python qa_check.py --pack out.md
   python qa_check.py --library
-  python qa_check.py --library D:/00.AIagent/hermesagent/workspace/modelscope-prompts
+  python qa_check.py --library [DIR]
 """
 from __future__ import annotations
 import argparse, json, re, sys

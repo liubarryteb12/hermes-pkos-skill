@@ -5,8 +5,11 @@ import subprocess
 import sys
 from pathlib import Path
 
-vault = Path(r"D:\obsidian知识库\obsidian知识库")
 base = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(base / "scripts"))
+import pkos_paths  # noqa: E402
+
+vault = pkos_paths.get_vault()
 
 def signature(exclude_pkos_master=True):
     out = {}

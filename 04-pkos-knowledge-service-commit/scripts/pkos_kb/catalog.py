@@ -67,13 +67,27 @@ class Catalog:
 
     _MTIME_GRAN_NS: Optional[int] = None
 
-    def _mtime_granularity_ns(self) -> int:
-        """探测本机文件系统的真实 mtime 粒度。
+    # 粒度下限。Windows 内核的时间戳来自 KUSER_SHARED_DATA 的缓存时钟，
+    # 每 15.625ms 刷新一次：同一 tick 内的多次改写拿到**完全相同**的 mtime。
+    # 探针只能从下方逼近这个窗口（见下），因此任何"够快"的文件系统一律按
+    # 50ms（≈3 个 tick）保守处理，宁可多重算一次 hash，也不能漏检。
+    _MTIME_GRAN_FLOOR_NS = 50_000_000
 
-        st_mtime_ns 名义上是纳秒，实际分辨率由 FS 决定：
-        实测容器 overlayfs 为 4ms，NTFS 约 100ns，FAT32 达 2s。
-        判据必须按真实粒度留余量，否则同一时间片内的等长改写会被漏检。
-        结果按连接缓存，探测成本 O(几次 write)。
+    def _mtime_granularity_ns(self) -> int:
+        """探测本机文件系统的 mtime 同值窗口宽度。
+
+        st_mtime_ns 名义上是纳秒，实际由 FS + 内核时钟决定：
+        实测容器 overlayfs 为 4ms，Windows NTFS 为 15.6ms 缓存 tick，
+        FAT32 达 2s。判据必须按真实窗口留余量，否则同一窗口内的等长改写
+        会被漏检（索引与磁盘永久漂移）。
+
+        探针测的是"当前相位到下个 tick 的剩余时间"，它对窗口宽度是**有偏估计**
+        （只能偏小，永远偏大不了）。实测本机 3 样本时 34/40 次低估，最小 3.1ms
+        对真实 15.6ms，导致 racily-clean 判据整体失效。因此：
+          1) 样本数提到 8，取最大值尽量逼近窗口上界；
+          2) 再与 _MTIME_GRAN_FLOOR_NS 取大，覆盖 Windows 缓存 tick 这一类
+             "探针原理上测不准"的情况。
+        结果按类缓存（不是按连接），探测成本 O(几次 write)。
         """
         cls = type(self)
         if cls._MTIME_GRAN_NS is not None:
@@ -84,7 +98,7 @@ class Catalog:
             with _tf.TemporaryDirectory() as d:
                 probe = Path(d) / ".pkos_mtime_probe"
                 worst = 0
-                for _ in range(3):
+                for _ in range(8):
                     probe.write_bytes(b"a")
                     m0 = probe.stat().st_mtime_ns
                     t0 = time.perf_counter_ns()
@@ -96,7 +110,7 @@ class Catalog:
                 gran = max(1, worst)
         except Exception:                       # noqa: BLE001
             gran = 2_000_000_000                # 探测失败 → 最保守
-        cls._MTIME_GRAN_NS = int(gran * 2)      # 2× 安全系数
+        cls._MTIME_GRAN_NS = max(int(gran * 2), cls._MTIME_GRAN_FLOOR_NS)   # 2× 安全系数
         return cls._MTIME_GRAN_NS
 
     @staticmethod

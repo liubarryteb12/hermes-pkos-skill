@@ -5,7 +5,7 @@
   1. registry 账本计数（units 总数 / deprecated 别名数，漂移即报）
   2. v4 required_capability 声明覆盖率（升级过程只增不减；当前基线 1/19）
   3. 套件三测试（run_tests / contract_refs / router_matrix）
-  4. 活代码旧路径守卫（D:\\00.AIagent / deepseekharness；账本与产物/演示区白名单外，基线 0）
+  4. 活代码旧路径守卫（历史本机根 / 旧套件根；账本与产物/演示区白名单外，基线 0）
   5. 主库漂移提示（仅提示，不判失败）
   6. Handoff 门禁（开工必读，机械强制）—— 09-08 用户裁定
   7. 双包同步硬门禁（live→main 0 漂移）

@@ -15,9 +15,8 @@ def run(*args):
                        text=True, timeout=60, encoding="utf-8", errors="replace")
     return r.returncode, json.loads(r.stdout or "{}")
 
-# 隔离：临时 VAULT，绕过脚本硬编码的 VAULT（脚本直接写 D:/obsidian...）
-# 脚本 VAULT 是模块级常量，无法注入 —— 改用真实 vault 但只碰 _PKOS/handoffs（脚本设计如此）。
-# 验证四命令不破坏现有 handoff 结构即可（只读 + 写测试 scope 用临时名再清理）。
+# handoff_gate.py 通过 pkos_paths.get_vault() 解析 vault（config.json / 环境变量），
+# 测试沿用同一解析结果，只碰 <vault>/_PKOS/handoffs，测试 scope 用临时名，跑完清理。
 SCOPE = "test-gate-tmp"
 
 def check(name, cond, detail=""):
@@ -55,8 +54,10 @@ rc, d = run("diff", "--scope", SCOPE)
 check("diff 可运行", rc == 0 and d.get("ok"))
 
 # 清理临时 handoff（测试 scope 专用，不碰真实 kb/writing/route）
-from pathlib import Path as P
-hd = P(r"D:/obsidian知识库/obsidian知识库/_PKOS/handoffs")
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import pkos_paths  # noqa: E402
+
+hd = pkos_paths.get_vault() / "_PKOS" / "handoffs"
 for f in (hd / f"HANDOFF-{SCOPE}-latest.md", hd / f"HANDOFF-{SCOPE}-prev.md"):
     if f.exists():
         f.unlink()

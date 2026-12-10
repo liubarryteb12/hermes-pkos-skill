@@ -2,7 +2,7 @@
 """PKOS v2 e2e scheduler
 
 Per docs/pkos-v2-execution-layer-plan.md section 3:
-  1. Pick vault (default D:\\obsidian knowledge lib, override with --vault)
+  1. Pick vault (default: pkos_paths.get_vault(), override with --vault)
   2. Run maintenance.index to build MASTER_INDEX
   3. Run audit.lint (report-only) to inspect report
   4. Run capability_runner to execute three-state cases
@@ -10,8 +10,9 @@ Per docs/pkos-v2-execution-layer-plan.md section 3:
   6. Produce e2e report at docs/pkos-v2-e2e-report.md
 
 Usage:
-  python e2e_runner.py --vault D:\\obsidian
-  python e2e_runner.py --vault D:\\obsidian --out docs/pkos-v2-e2e-report.md
+  python e2e_runner.py                       # vault 取套件配置（config.json / PKOS_CONFIG）
+  python e2e_runner.py --vault <VAULT_ROOT>
+  python e2e_runner.py --out docs/pkos-v2-e2e-report.md
 
 Exit code: 0 all pass; 1 any step fails.
 """
@@ -71,12 +72,17 @@ def run_step(name: str, cmd: list[str], timeout: int = 300) -> dict:
 
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="e2e_runner", description="PKOS v2 e2e scheduler")
-    p.add_argument("--vault", default="D:\\obsidian", help="vault path")
+    p.add_argument("--vault", default="", help="vault path（留空则按套件配置解析）")
     p.add_argument("--out", default=str(ROOT / "docs" / "pkos-v2-e2e-report.md"))
     p.add_argument("--json-out", default=str(ROOT / "docs" / "pkos-v2-e2e-report.json"))
     p.add_argument("--skip-capability-runner", action="store_true")
     p.add_argument("--skip-contract-refs", action="store_true")
     args = p.parse_args(argv)
+
+    if not args.vault:
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import pkos_paths as _ppm
+        args.vault = str(_ppm.get_vault())
 
     if not Path(args.vault).exists():
         print(f"ERROR vault unreachable: {args.vault}", file=sys.stderr)
